@@ -92,7 +92,7 @@ function match(x,isLine){
   if(F.q){const t=(x.customer+' '+x.address+' '+(x.order||'')+' '+(x.id||'')+' '+x.country+' '+x.whs).toLowerCase();if(!t.includes(F.q.toLowerCase()))return false}
   return true}
 let TAB='plan';const sortSt={};
-const tabs=[['plan','Booking plan (stops)'],['weekly','Weekly trucks'],['country','By country'],['lines','Shipment lines'],['issues','Exceptions']];
+const tabs=[['plan','Booking plan (stops)'],['weekly','Weekly trucks'],['country','By country'],['orders','By order'],['lines','Shipment lines'],['issues','Exceptions']];
 $('#tabs').innerHTML=tabs.map(([k,l])=>`<button data-k="${k}">${l}</button>`).join('');
 $('#tabs').onclick=e=>{if(e.target.dataset.k){TAB=e.target.dataset.k;render()}};
 const chip=r=>r?`<span class="chip ${r}">${r}</span>`:'';
@@ -128,6 +128,14 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===TAB));
   let h='';
   if(TAB==='plan'){h=`<div class="bar"><span>${fmtN(fs.length)} stops - sorted by week and pickup date (click a header to sort)</span><button id="exp">Export CSV</button></div>`+table('t_plan',colsPlan,fs,!sortSt.t_plan)}
+  else if(TAB==='orders'){
+    const g={};fl.forEach(l=>{const k=l.order+'|'+l.docClose+'|'+l.cargo;const o=g[k]||(g[k]={order:l.order,customer:l.customer,address:l.address,country:l.country,whs:l.whs,fwd:l.fwd,cargo:l.cargo,docClose:l.docClose,week:l.week,lines:0,pallets:0,value:0,share:0,closeFrom:l.closeFrom,reopen:l.reopen,arrival:l.arrival,sync:'OK',risk:'Green',cap:l.cargo==='DG'?D.meta.capDG:D.meta.capStd});
+      o.lines++;o.pallets+=l.pallets||0;o.value+=l.value||0;o.share+=l.share||0;if(l.issues.includes('TT not synced with WH closure'))o.sync='NOT SYNCED';
+      const rk={Red:3,Orange:2,Green:1};if((rk[l.risk]||0)>rk[o.risk])o.risk=l.risk});
+    const rows=Object.values(g).sort((a,b)=>(a.docClose||'').localeCompare(b.docClose||'')||String(a.order).localeCompare(String(b.order)));
+    rows.forEach(o=>{o.min=Math.ceil(o.pallets/o.cap)});
+    const oc=[['order','Order'],['docClose','Pickup (doc close)',v=>fmtD(v)],['whs','Sending whs'],['country','Country'],['customer','Customer'],['address','Delivery address'],['cargo','Cargo'],['fwd','Fwd'],['lines','Lines','n',0],['pallets','Pallets','n',0],['value','Value USD','n',0],['closeFrom','WH closes from',v=>fmtD(v)],['reopen','WH reopens',v=>fmtD(v)],['arrival','Arrival',v=>fmtD(v)],['sync','TT vs WH closure',v=>v==='OK'?'<span class="chip Green">OK</span>':'<span class="chip Red">NOT SYNCED</span>','raw'],['share','Trucks (share of load)','n',2,'big'],['min','Trucks if sole load','n',0],['risk','Risk',chip,'raw']];
+    h=`<div class="bar"><span>${fmtN(rows.length)} order shipments (order x pickup date x cargo type). "Trucks (share of load)" = this order's part of the truck load: whole numbers for MNT direct trucks, fractions where DBS loads are pooled. "Trucks if sole load" = pallets / capacity rounded up.</span><button id="exp">Export CSV</button></div>`+table('t_orders',oc,rows,false);window._cols=oc;window._rows=rows}
   else if(TAB==='lines'){h=`<div class="bar"><span>${fmtN(fl.length)} order lines</span><button id="exp">Export CSV</button></div>`+table('t_lines',colsLines,fl,false)}
   else if(TAB==='issues'){const ex=fl.filter(x=>x.issues.length);const cols=[['issues','Issues',v=>v.join('; ')],...colsLines];ex.forEach(x=>x.issueTxt=x.issues.join('; '));cols[0]=['issueTxt','Issues'];h=`<div class="bar"><span>${fmtN(ex.length)} order lines with a data or planning issue</span><button id="exp">Export CSV</button></div>`+table('t_issues',cols,ex,false);window._cols=cols;window._rows=ex}
   else if(TAB==='weekly'){
@@ -141,7 +149,7 @@ function render(){
     const cc=[['country','Country'],['stops','Stops','n',0],['pallets','Pallets','n',0],['value','Value USD','n',0],['dbs','Trucks DBS','n',0],['mnt','Trucks MNT','n',0],['tot','TOTAL trucks','n',0,'big']];
     h=`<div class="charts"><div class="card"><h3>Pallets by destination country</h3>${hbar(rows.map(r=>[r.country,r.pallets]),'#2E8FD6')}</div><div class="card"><h3>Estimated trucks by destination country</h3>${hbar(rows.map(r=>[r.country,r.tot]),'#00082E')}</div></div><div class="bar"><span>By destination country (follows the filters)</span><button id="exp">Export CSV</button></div>`+table('t_country',cc,rows,false);window._cols=cc;window._rows=rows}
   $('#view').innerHTML=h;
-  const map={plan:['t_plan',colsPlan,fs,'booking_plan.csv'],lines:['t_lines',colsLines,fl,'shipment_lines.csv'],issues:['t_issues',window._cols,window._rows,'exceptions.csv'],weekly:['t_week',window._cols,window._rows,'weekly_trucks.csv'],country:['t_country',window._cols,window._rows,'by_country.csv']}[TAB];
+  const map={plan:['t_plan',colsPlan,fs,'booking_plan.csv'],lines:['t_lines',colsLines,fl,'shipment_lines.csv'],orders:['t_orders',window._cols,window._rows,'by_order.csv'],issues:['t_issues',window._cols,window._rows,'exceptions.csv'],weekly:['t_week',window._cols,window._rows,'weekly_trucks.csv'],country:['t_country',window._cols,window._rows,'by_country.csv']}[TAB];
   bindSort(map[0],map[1]);const b=$('#exp');if(b)b.onclick=()=>{const st=sortSt[map[0]];let r=map[2];if(st)r=[...r].sort((a,b)=>{const x=a[st[0]],y=b[st[0]];return(x>y?1:x<y?-1:0)*st[1]});csv(map[1],r,map[3])}}
 render();
 </script></body></html>

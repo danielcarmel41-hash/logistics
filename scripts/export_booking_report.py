@@ -69,6 +69,12 @@ B=out.create_sheet('Booking Plan'); put(B,plan,1,[11,12,13,14,32,46,9,9,6,8,6,13
 B.freeze_panes='G2'; B.auto_filter.ref=f'A1:{L(plan.shape[1])}{len(plan)+1}'
 Ln=out.create_sheet('Shipment Lines'); put(Ln,lines,1,[16,10,30,44,14,13,17,9,7,8,22,7,16,13,12,12,13,13,13,12,10,12,17,9,9,26,9,60],risk='Risk indicator')
 Ln.freeze_panes='D2'; Ln.auto_filter.ref=f'A1:{L(lines.shape[1])}{len(lines)+1}'
+ords=trk.assign(share=pd.to_numeric(trk['Truck allocation (share)'],errors='coerce'),pal=pd.to_numeric(trk['Pallets'],errors='coerce'),val=pd.to_numeric(trk['Shipment value (USD)'],errors='coerce'))
+ords['sync']=ords['Risk reasons'].astype(str).str.contains('NOT SYNCED').map({True:'NOT SYNCED',False:'OK'})
+og=ords.groupby(['Order #','Pickup date (= doc close)','DG / Non-DG'],dropna=False).agg(Customer=('Customer','first'),Address=('Delivery address','first'),Country=('Country','first'),Warehouse=('Sending warehouse','first'),Forwarder=('Assigned forwarder (rule)','first'),Lines=('Line ID','size'),Pallets=('pal','sum'),Value=('val','sum'),WH_closes_from=('Binding WH closure start','first'),WH_reopens=('Binding WH closure end','first'),Arrival=('Arrival if shipped at doc close','first'),TT_vs_WH_closure=('sync',lambda s:'NOT SYNCED' if (s=='NOT SYNCED').any() else 'OK'),Trucks_share=('share','sum')).reset_index()
+og['Trucks if sole load']=og.apply(lambda r:-(-r['Pallets']//(9 if r['DG / Non-DG']=='DG' else 33)) if r['Pallets']>0 else 0,axis=1)
+og=og.rename(columns={'Pickup date (= doc close)':'Pickup (doc close)','DG / Non-DG':'Cargo','Trucks_share':'Trucks (share of load)','WH_closes_from':'WH closes from','WH_reopens':'WH reopens','TT_vs_WH_closure':'TT vs WH closure','Value':'Value USD','Order #':'Order'}).sort_values(['Pickup (doc close)','Order'])
+O=out.create_sheet('By Order'); put(O,og,1,[10,12,9,30,44,14,13,9,7,8,12,12,12,12,15,10,10]); O.freeze_panes='B2'; O.auto_filter.ref=f'A1:{L(og.shape[1])}{len(og)+1}'
 E=out.create_sheet('Exceptions'); put(E,ex,1,[34,16,10,30,44,14,13,17,9,7,8,22,7,16,13,12,12,13,13,13,12,10,12,17,9,9,26,9,60],risk='Risk indicator')
 E.freeze_panes='E2'; E.auto_filter.ref=f'A1:{L(ex.shape[1])}{len(ex)+1}'
 for ws in out.worksheets: ws.sheet_view.showGridLines=False if ws.title=='Summary' else True; ws.sheet_properties.tabColor=BLUE if ws.title=='Summary' else AZ

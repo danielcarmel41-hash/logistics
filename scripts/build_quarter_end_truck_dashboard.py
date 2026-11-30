@@ -321,6 +321,8 @@ add('BJ','In booking-plan filter',7,'0','=IF(OR([AF]=0,[S]=""),0,IF(AND(OR(PlanW
 add('BK','Stop rank',7,'0','=IF(AND([BH]=1,[BJ]=1),COUNTIFS([BH:],1,[BJ:],1,[BG:],"<"&[BG])+1,"")')
 add('BL','Binding WH closure end',11,'dd-mmm-yy','=IF(OR([AF]=0,[Q]=""),"",INDEX(WH_End,[AJ],[AL]))')
 add('BN','Pallet source',22,None,'=IF([AF]=0,"",IF([AI]>0,"Backlog col BZ",IF([G]<>"","SE REP qty / units per pallet","MISSING")))')
+add('BO','Order pallets (all lines)',10,'0','=IF([AF]=0,"",SUMIFS([G:],[B:],[B]))')
+add('BP','Order trucks (sum of line shares)',12,'0.0','=IF([AF]=0,"",SUMIFS([AA:],[B:],[B]))')
 add('BM','Stop+risk key',20,None,'=IF([BG]="","",[BG]&"|"&[BI])')
 add('BD','Latest pickup that meets WH closure',12,'dd-mmm-yy','=IF(OR([AF]=0,[Q]="",[N]=""),"",WORKDAY(IF(TTMode="Business",WORKDAY(WORKDAY([Q],-1,Holidays),-[N],Holidays),WORKDAY([Q],-1,Holidays)-[N])+1,-1,Holidays))')
 from openpyxl.utils import column_index_from_string as CI
