@@ -104,7 +104,8 @@ params=[
  (13,'Tight buffer before customer WH closure (days)',2,'ASSUMPTION: arrival within this many days of closure = tight.','n','TightBuf'),
  (14,'MNT dedicated truck per customer + delivery address? (Yes / No)','Yes','CONFIRMED BY USER: MNT runs direct trucks per customer and per delivery address. DBS trucks stay pooled per country / day / DG.','t','MNTperCust'),
  (15,'Batteries to OTHER countries also to MNT? (Yes / No)','Yes','CONFIRMED BY USER: all CSS Batteries go with MNT, whatever the country. Set to No to limit MNT batteries to the country list below.','t','BattOtherMNT'),
- (17,'Truck count mode (Partial / Whole)','Partial','CONFIRMED BY USER: partial trucks are fine. Partial = pallets / capacity (e.g. 4 pallets = 0.12 truck). Whole = ROUNDUP to a full truck per load.','t','TruckMode'),
+ (17,'Truck count mode (Partial / Whole)','Whole','CONFIRMED BY USER: orders that cannot be consolidated each leave on their own truck. Whole = ROUNDUP to a full truck per load. Partial = pallets / capacity (utilisation view only).','t','TruckMode'),
+ (18,'DBS direct truck per customer + delivery address? (Yes / No)','Yes','CONFIRMED BY USER: if orders cannot be consolidated, every row (customer + address + pickup day + warehouse + DG + forwarder) gets its own truck(s). Set No to pool DBS loads per warehouse + country + day + DG.','t','DBSperCust'),
  (16,'First week shown in forecast (a Monday)',dt.datetime(2026,11,16),'Forecast shows 12 weeks from this Monday.','d','FcstStart'),
 ]
 for r,lab,val,note,typ,nm in params:
@@ -117,7 +118,7 @@ for r,lab,val,note,typ,nm in params:
     if nm: name(nm,f"{SN}$B${r}")
 name('RepOverride',f"{SN}$B$4")
 dv=DataValidation(type='list',formula1='"Business,Calendar"',allow_blank=False); S.add_data_validation(dv); dv.add('B9')
-dv=DataValidation(type='list',formula1='"Yes,No"',allow_blank=False); S.add_data_validation(dv); dv.add('B14'); dv.add('B15')
+dv=DataValidation(type='list',formula1='"Yes,No"',allow_blank=False); S.add_data_validation(dv); dv.add('B14'); dv.add('B15'); dv.add('B18')
 dv=DataValidation(type='list',formula1='"Partial,Whole"',allow_blank=False); S.add_data_validation(dv); dv.add('B17')
 
 sect(S,19,'2. Rule lists (editable)',9)
@@ -181,7 +182,7 @@ notes=[
  'Planning date: Scheduled Ship Date (col F of SE REP) is the shipping-document close date. Its 00:59:59 time stamps are end-of-previous-day (they match the Backlog "Date" column), so the workbook uses date minus 1 hour. Weekend / holiday dates move back to the previous working day.',
  'Pickup cannot be brought forward: pickup date = document close date. When pickup + TT lands inside a customer warehouse closure, the line is flagged RED ("TT not synced") and the workbook shows the latest pickup that would still meet the closure, so the team can ask for the document close date to be changed.',
  'Customer closures come from "Close WH - Christmas 2026" (sheet Summary 2026). Customers can have several windows; the workbook checks every window, so a customer that reopens between two closures is handled. "Final WH close in Q" = start of the latest window that begins on/before quarter end.',
- 'Trucks = pallets / capacity per group of Warehouse + Country + Forwarder + DG/Non-DG + pickup date (partial trucks allowed - the TruckMode setting can round each group up to Whole). Only LAND lines are trucked; SEA/AIR lines are listed but need no truck.',
+ 'Trucks = pallets / capacity per group of Warehouse + Country + Forwarder + DG/Non-DG + pickup date (whole trucks per delivery stop by default - see settings B14, B17, B18). Only LAND lines are trucked; SEA/AIR lines are listed but need no truck.',
  'Risk colours: RED = missing pallets/TT/date, pickup date already passed, wrong forwarder, or TT not synced with document close + customer WH closure. ORANGE = pickup within the approaching window, high pallet volume, long TT vs window, tight buffer, missing value / closure data, non-standard forwarder. GREEN = none of these.',
  'UPS (courier) lines were removed from the Backlog_NL copy (16 lines, none of them in SE REP), so they are not part of any plan figure. All other Backlog rows are unchanged.',
  'Weekly Booking Plan tab: one row per delivery stop (pickup date + sending warehouse + country + customer + address + cargo type + forwarder), sorted by date, filterable by week / warehouse / country / forwarder. Trucks are loaded per sending warehouse.',
@@ -280,7 +281,7 @@ add('S','Pickup date (= doc close)',12,'dd-mmm-yy','=IF(OR([AF]=0,[I]=""),"",[I]
 add('T','Days to pickup',8,'0','=IF([S]="","",[S]-ReportDate)')
 add('U','Days arrival vs last open day (neg = in closure)',12,'0','=IF(OR([Q]="",[R]=""),"",[Q]-1-[R])')
 add('V','Truck capacity',8,'0','=IF([AF]=0,"",IF([J]="DG",CapDG,CapStd))')
-add('W','Truck group key',22,None,'=IF(OR([AF]=0,[F]<>"LAND",NOT(ISNUMBER([G])),[S]=""),"",IF([G]<=0,"",[BE]&"|"&[D]&"|"&[K]&"|"&[J]&"|"&[S]&IF(AND(MNTperCust="Yes",[K]="MNT"),"|"&LEFT([C],40)&"|"&[BA],"")))')
+add('W','Truck group key',22,None,'=IF(OR([AF]=0,[F]<>"LAND",NOT(ISNUMBER([G])),[S]=""),"",IF([G]<=0,"",IF(OR(AND(MNTperCust="Yes",[K]="MNT"),AND(DBSperCust="Yes",[K]="DBS")),[BG],[BE]&"|"&[D]&"|"&[K]&"|"&[J]&"|"&[S])))')
 add('X','Group pallets',8,'0','=IF([W]="","",SUMIFS([G:],[W:],[W]))')
 add('Y','Group trucks (est.)',9,'0.0','=IF([W]="","",IF(TruckMode="Whole",ROUNDUP([X]/[V],0),[X]/[V]))')
 add('Z','Trucks counted once',9,'0.0','=IF([W]="","",IF(COUNTIF($W$'+str(R0)+':[W],[W])=1,[Y],0))')
@@ -428,7 +429,7 @@ card(12,'H','ATTENTION (ORANGE)',f'=COUNTIFS({INF},1,{TR("AE")},"Orange")','#,##
 card(12,'J','ON TRACK (GREEN)',f'=COUNTIFS({INF},1,{TR("AE")},"Green")','#,##0','="pallets "&TEXT(SUMIFS('+TR("G")+','+INF+',1,'+TR("AE")+',"Green"),"#,##0")',accent='22A06B')
 card(12,'L','TRUCKS STILL TO BOOK',f'=MAX(0,H8-SUMPRODUCT(--(BkTrucks<>""),BkTrucks))','#,##0','="estimated minus confirmed bookings"',accent=BLUE)
 for r in (8,13): D_.row_dimensions[r].height=20; D_.row_dimensions[r+1].height=20
-D_['B17']='Charts follow the filters above. Estimated trucks = pallets / capacity per load (Partial mode; Whole mode rounds each load up) - load = warehouse + country + forwarder + DG/Non-DG + pickup day. Confirmed bookings are entered on the Assumptions & Settings tab.'; D_['B17'].font=f(8,c=GRAY,i=False)
+D_['B17']='Charts follow the filters above. Estimated trucks = whole trucks per delivery stop (customer + address + pickup day + warehouse + DG/Non-DG + forwarder). Confirmed bookings are entered on the Assumptions & Settings tab.'; D_['B17'].font=f(8,c=GRAY,i=False)
 # chart data tables (rows 70+)
 DT=72
 sect_row=DT-2
@@ -536,7 +537,7 @@ for r in range(DT-2,DT+30): pass
 W=wsW
 for i,wd in enumerate([13,13,8]+[11]*20): W.column_dimensions[L(i+1)].width=wd
 W['A1']='Weekly truck forecast'; W['A1'].font=f(18,True,BLUE)
-W['A2']='Grouped by PICKUP week (= document close date; pickup cannot be brought forward). Trucks = pallets / capacity per load (partial trucks allowed; switch to Whole on the Settings tab), summed per week. All values are ESTIMATES until entered as confirmed bookings (Settings, section 4).'
+W['A2']='Grouped by PICKUP week (= document close date; pickup cannot be brought forward). Trucks = per delivery stop, rounded up to whole trucks (orders that cannot be consolidated leave on their own truck; see the Settings tab), summed per week. All values are ESTIMATES until entered as confirmed bookings (Settings, section 4).'
 W['A2'].font=f(9,c=GRAY)
 heads=['Week start (Mon)','Week end (Sun)','ISO wk','Lines','Pallets','DG pallets','Non-DG pallets','Trucks DBS','Trucks MNT','Trucks DG','Trucks Non-DG','TOTAL est. trucks','Confirmed trucks','Still to book','Note']
 for i,t in enumerate(heads):
@@ -821,7 +822,7 @@ kp('F','PALLETS  |  VALUE (USD)',f'=TEXT(SUMIFS({TR("G")},{PF},1),"#,##0")&" pal
 kp('G','DELIVERY STOPS  |  ORDER LINES',f'=COUNTIFS({TR("BK")},">0")&" stops  |  "&COUNTIFS({PF},1)&" lines"','@')
 P['F8'].font=Font(name=FONT,size=11,bold=True,color=BLUE); P['G8'].font=Font(name=FONT,size=11,bold=True,color=BLUE); P['G8'].alignment=Alignment(horizontal='left',indent=1)
 P.row_dimensions[8].height=28
-P['B10']='Trucks to book per stop = trucks counted once per load (partial trucks allowed). DBS loads are pooled per warehouse + country + pickup day + DG, so several stops can share one truck (see "Truck share" and "Trucks in shared load"). MNT trucks are direct: one per customer + address + day. A red row = review before booking (reasons on the right).'
+P['B10']='Trucks to book per stop = whole trucks needed for the stop. Each stop (customer + address + pickup day + warehouse + DG + forwarder) leaves on its own truck(s) because the orders cannot be consolidated (settings B14 / B18 / B17 change this). A red row = review before booking (reasons on the right).'
 P['B10'].font=f(8,c=GRAY)
 PH=12; PR0=13; PCAP=400
 heads=['#','Week start','Pickup date (doc close)','Sending warehouse','Destination country','Customer','Delivery address','Cargo type','Forwarder','Lines','Pallets','TT (days)','Shipment value (USD)','Customer WH closes from','WH reopens after','Arrival if shipped at pickup date','TRUCKS TO BOOK','Truck share','Trucks in shared load','Truck capacity','Risk','Risk reasons (worst line of the stop)']

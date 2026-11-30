@@ -50,13 +50,13 @@ td.big{font-weight:700;color:var(--azure)}
 <div class="kpis" id="kpis"></div>
 <div class="tabs" id="tabs"></div>
 <div id="view"></div>
-<p class="note">Trucks are ESTIMATES: pallets / capacity per load (partial trucks allowed); MNT = direct truck per customer + address + day; DBS = pooled per warehouse + country + day + DG. Snapshot generated from the planning workbook - re-generate after the source data changes.</p>
+<p class="note">Trucks are ESTIMATES: each delivery stop (customer + address + pickup day + warehouse + DG + forwarder) leaves on its own truck(s), rounded up to whole trucks, because the orders cannot be consolidated. Snapshot generated from the planning workbook - re-generate after the source data changes.</p>
 </main>
 <script>
 const D=/*DATA*/null;
 const S=D.stops,L=D.lines;
 const $=s=>document.querySelector(s);
-const fmtN=(v,d=0)=>v==null?'':v.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fmtN=(v,d=0)=>{if(v==null)return'';if(d===1&&Math.abs(v-Math.round(v))<1e-6)d=0;return v.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d})};
 const fmtD=s=>{if(!s)return'';const d=new Date(s+'T00:00:00');return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})};
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('#sub').textContent=`Report date ${fmtD(D.meta.reportDate)} | capacity ${D.meta.capStd} pallets per truck (DG / CSS Battery ${D.meta.capDG}) | ${S.length} delivery stops, ${L.length} order lines`;
