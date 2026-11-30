@@ -59,7 +59,7 @@ def copy_raw(src_path,sheet,dst,skip_col=None,skip_word=None):
             if isinstance(v,str) and v.startswith('=') and r0!=newr:
                 v=re.sub(r'(?<![A-Z0-9_])(\$?[A-Z]{1,3})'+str(r0)+r'(?![0-9])',lambda m:m.group(1)+str(newr),v)
             d=dst.cell(row=newr,column=c.column,value=v)
-            if isinstance(c.value,(dt.datetime,dt.date)): d.number_format='yyyy-mm-dd hh:mm' if isinstance(c.value,dt.datetime) and (c.value.hour or c.value.minute or c.value.second) else 'yyyy-mm-dd'
+            if isinstance(c.value,(dt.datetime,dt.date)): d.number_format='mm-dd-yy'
     for c in dst[1]: c.font=Font(name=FONT,bold=True,color=WHITE,size=9); c.fill=fill(BLUE)
     dst.freeze_panes='A2'
     hdr=[c.value for c in dst[1]]
@@ -112,7 +112,7 @@ for r,lab,val,note,typ,nm in params:
     S.cell(row=r,column=1,value=lab).font=f(10)
     c=S.cell(row=r,column=2,value=val); c.font=f(10); c.border=BOX; c.alignment=Alignment(horizontal='right')
     S.cell(row=r,column=3,value=note).font=f(9,c=GRAY)
-    if typ=='d': c.number_format='dd-mmm-yyyy'
+    if typ=='d': c.number_format='mm-dd-yy'
     if typ=='p': c.number_format='0%'
     if r!=5: c.fill=INPUT_FILL; c.font=INPUT_FONT
     if nm: name(nm,f"{SN}$B${r}")
@@ -129,7 +129,7 @@ for i,cn in enumerate(['Netherlands','Germany','Poland','United Kingdom']): S[f'
 S['C21']='United Kingdom'
 S['E21']='Battery'
 for i,d in enumerate([dt.datetime(2026,12,25),dt.datetime(2026,12,26),dt.datetime(2027,1,1)]):
-    S[f'G{21+i}']=d; S[f'G{21+i}'].number_format='dd-mmm-yyyy'
+    S[f'G{21+i}']=d; S[f'G{21+i}'].number_format='mm-dd-yy'
 for col,n in (('A',6),('C',4),('E',5),('G',10)):
     for i in range(n):
         c=S[f'{col}{21+i}']; c.fill=INPUT_FILL; c.font=INPUT_FONT; c.border=BOX
@@ -169,7 +169,7 @@ BK0=62; BK1=111
 for r in range(BK0,BK1+1):
     for col in 'ABCDEF':
         c=S[f'{col}{r}']; c.fill=INPUT_FILL; c.font=INPUT_FONT; c.border=BOX
-    S[f'A{r}'].number_format='dd-mmm-yyyy'
+    S[f'A{r}'].number_format='mm-dd-yy'
 S['A112']='No confirmed bookings were provided in the source files, so confirmed = 0 and all trucks are shown as estimates. Enter bookings here to track "still to book".'; S['A112'].font=f(9,c=GRAY)
 name('BkDate',f"{SN}$A${BK0}:$A${BK1}"); name('BkTrucks',f"{SN}$E${BK0}:$E${BK1}")
 name('BkCountry',f"{SN}$B${BK0}:$B${BK1}"); name('BkFwd',f"{SN}$C${BK0}:$C${BK1}"); name('BkDG',f"{SN}$D${BK0}:$D${BK1}")
@@ -249,7 +249,7 @@ for i,(cu,(co,txt,wins,note)) in enumerate(clos.items()):
 for r in range(5,105):
     for c in range(1,14):
         cell=H.cell(row=r,column=c); cell.font=INPUT_FONT if c<=12 else f(9,c=GRAY); cell.border=BOX
-        if 5<=c<=12: cell.number_format='dd-mmm-yy'
+        if 5<=c<=12: cell.number_format='mm-dd-yy'
 for col,wd in zip('ABCDEFGHIJKLM',[40,16,13,52,11,11,11,11,11,11,11,11,70]): H.column_dimensions[col].width=wd
 H.freeze_panes='B5'; H.sheet_properties.tabColor=AZURE
 name('WH_Cust',"'WH Closures'!$A$5:$A$104"); name('WH_Start',"'WH Closures'!$E$5:$H$104"); name('WH_End',"'WH Closures'!$I$5:$L$104")
@@ -267,17 +267,17 @@ add('E','Family type',17,None,'=IF([AF]=0,"",'+R('Family Type')+'&"")')
 add('F','Mode',7,None,'=IF([AF]=0,"",'+R('Mode Of Transport')+'&"")')
 add('G','Pallets',8,'0','=IF([AF]=0,"",IF([AI]>0,INDEX(BL_Pal,[AI]),IFERROR(ROUNDUP('+R('Quantity')+'/VALUE('+R('Qty of pallet on Sea pallet')+'),0),"")))')
 add('H','Shipment value (USD)',14,'#,##0','=IF([AF]=0,"",IF(ISNUMBER('+R('Total Amount after Discount in USD')+'),'+R('Total Amount after Discount in USD')+',""))')
-add('I','Doc close date',12,'dd-mmm-yy','=IF([AF]=0,"",IF(ISNUMBER('+R('Scheduled Ship Date')+'),WORKDAY(INT('+R('Scheduled Ship Date')+'-1/24)+1,-1,Holidays),""))')
+add('I','Doc close date',12,'mm-dd-yy','=IF([AF]=0,"",IF(ISNUMBER('+R('Scheduled Ship Date')+'),WORKDAY(INT('+R('Scheduled Ship Date')+'-1/24)+1,-1,Holidays),""))')
 add('J','DG / Non-DG',9,None,'=IF([AF]=0,"",IF(AND([E]<>"",COUNTIF(DGFam,[E])>0),"DG","Non-DG"))')
 add('K','Assigned forwarder (rule)',11,None,'=IF([AF]=0,"",IF(AND([D]<>"",COUNTIF(MNTAll,[D])>0),"MNT",IF([J]="DG",IF(OR(AND([D]<>"",COUNTIF(MNTBatt,[D])>0),BattOtherMNT="Yes"),"MNT","DBS"),"DBS")))')
 add('L','Current forwarder (in system)',12,None,'=IF([AF]=0,"",IF(AND('+R('FWD Name')+'<>"DEFAULT",'+R('FWD Name')+'<>""),SUBSTITUTE(UPPER('+R('FWD Name')+'),"DBSCHENKER","DBS"),IF([AI]>0,IF(AND(INDEX(BL_Fwd,[AI])<>"DEFAULT",INDEX(BL_Fwd,[AI])<>""),SUBSTITUTE(UPPER(INDEX(BL_Fwd,[AI])&""),"DBSCHENKER","DBS"),"Unassigned"),"Unassigned")))')
 add('M','Forwarder check',17,None,'=IF([AF]=0,"",IF([L]="Unassigned","Not yet assigned",IF([L]=[K],"OK",IF(OR([L]="DBS",[L]="MNT"),"WRONG FORWARDER","Non-standard forwarder"))))')
 add('N','TT (days)',7,'0','=IF([AF]=0,"",IF([K]="MNT",IFERROR(1/(1/INDEX(TTDays,MATCH([D],TTCountry,0))),""),IF([AI]=0,"",IFERROR(1/(1/VALUE(INDEX(BL_TT,[AI]))),""))))')
 add('O','TT basis',16,None,'=IF([AF]=0,"",IF([K]="MNT","MNT dedicated TT","DBS transit days"))')
-add('P','Final WH close in Q',12,'dd-mmm-yy','=IF(OR([AF]=0,[AK]=0),"",IFERROR(1/(1/SUMPRODUCT(MAX(INDEX(WH_Start,[AJ],0)*(INDEX(WH_Start,[AJ],0)<=QEnd)))),""))')
-add('Q','Binding WH closure start',12,'dd-mmm-yy','=IF(OR([AF]=0,[AL]=0),"",IF([AL]>[AK],"",INDEX(WH_Start,[AJ],[AL])))')
-add('R','Arrival if shipped at doc close',12,'dd-mmm-yy','=IF(OR([AF]=0,[I]="",[N]=""),"",IF(TTMode="Business",WORKDAY([I],[N],Holidays),[I]+[N]))')
-add('S','Pickup date (= doc close)',12,'dd-mmm-yy','=IF(OR([AF]=0,[I]=""),"",[I])')
+add('P','Final WH close in Q',12,'mm-dd-yy','=IF(OR([AF]=0,[AK]=0),"",IFERROR(1/(1/SUMPRODUCT(MAX(INDEX(WH_Start,[AJ],0)*(INDEX(WH_Start,[AJ],0)<=QEnd)))),""))')
+add('Q','Binding WH closure start',12,'mm-dd-yy','=IF(OR([AF]=0,[AL]=0),"",IF([AL]>[AK],"",INDEX(WH_Start,[AJ],[AL])))')
+add('R','Arrival if shipped at doc close',12,'mm-dd-yy','=IF(OR([AF]=0,[I]="",[N]=""),"",IF(TTMode="Business",WORKDAY([I],[N],Holidays),[I]+[N]))')
+add('S','Pickup date (= doc close)',12,'mm-dd-yy','=IF(OR([AF]=0,[I]=""),"",[I])')
 add('T','Days to pickup',8,'0','=IF([S]="","",[S]-ReportDate)')
 add('U','Days arrival vs last open day (neg = in closure)',12,'0','=IF(OR([Q]="",[R]=""),"",[Q]-1-[R])')
 add('V','Truck capacity',8,'0','=IF([AF]=0,"",IF([J]="DG",CapDG,CapStd))')
@@ -286,9 +286,9 @@ add('X','Group pallets',8,'0','=IF([W]="","",SUMIFS([G:],[W:],[W]))')
 add('Y','Group trucks (est.)',9,'0.0','=IF([W]="","",IF(TruckMode="Whole",ROUNDUP([X]/[V],0),[X]/[V]))')
 add('Z','Trucks counted once',9,'0.0','=IF([W]="","",IF(COUNTIF($W$'+str(R0)+':[W],[W])=1,[Y],0))')
 add('AA','Truck allocation (share)',10,'0.00','=IF([W]="","",[Y]*[G]/[X])')
-add('AB','Pickup week (Mon)',11,'dd-mmm-yy','=IF([S]="","",[S]-WEEKDAY([S],2)+1)')
+add('AB','Pickup week (Mon)',11,'mm-dd-yy','=IF([S]="","",[S]-WEEKDAY([S],2)+1)')
 add('AC','Planning status',24,None,'=IF([AF]=0,"",IF(OR([G]="",[N]="",[I]=""),"Incomplete data",IF([F]<>"LAND","Non-truck mode ("&[F]&")",IF([S]<ReportDate,"Overdue - ship now",IF([BC]=1,"TT not synced with WH closure",IF([S]-ReportDate<=ApproachDays,"Pickup due soon","Planned"))))))')
-add('AD','Risk reasons',60,None,'=IF([AF]=0,"",IF([G]="","No pallet data; ","")&IF([N]="","No TT; ","")&IF([I]="","No doc close date; ","")&IF([E]="","No family type; ","")&IF([H]="","No value; ","")&IF([AK]=0,"No WH closure data; ","")&IF([M]="WRONG FORWARDER","Wrong forwarder (rule: "&[K]&"); ","")&IF([M]="Non-standard forwarder","Non-standard forwarder; ","")&IF([AM]=1,"Pickup date passed; ","")&IF([BC]=1,"TT NOT SYNCED: pickup "&TEXT([I],"dd-mmm")&" + "&[N]&"d TT = arrival "&TEXT([R],"dd-mmm")&", inside customer WH closure from "&TEXT([Q],"dd-mmm")&" (latest pickup to fit: "&TEXT([BD],"dd-mmm")&"); ","")&IF([AN]=1,"Pickup within "&ApproachDays&" days; ","")&IF([AO]=1,"High pallet volume; ","")&IF([AP]=1,"Long TT vs delivery window; ","")&IF([AQ]=1,"Tight WH buffer; ",""))')
+add('AD','Risk reasons',60,None,'=IF([AF]=0,"",IF([G]="","No pallet data; ","")&IF([N]="","No TT; ","")&IF([I]="","No doc close date; ","")&IF([E]="","No family type; ","")&IF([H]="","No value; ","")&IF([AK]=0,"No WH closure data; ","")&IF([M]="WRONG FORWARDER","Wrong forwarder (rule: "&[K]&"); ","")&IF([M]="Non-standard forwarder","Non-standard forwarder; ","")&IF([AM]=1,"Pickup date passed; ","")&IF([BC]=1,"TT NOT SYNCED: pickup "&TEXT([I],"dd/mm")&" + "&[N]&"d TT = arrival "&TEXT([R],"dd/mm")&", inside customer WH closure from "&TEXT([Q],"dd/mm")&" (latest pickup to fit: "&TEXT([BD],"dd/mm")&"); ","")&IF([AN]=1,"Pickup within "&ApproachDays&" days; ","")&IF([AO]=1,"High pallet volume; ","")&IF([AP]=1,"Long TT vs delivery window; ","")&IF([AQ]=1,"Tight WH buffer; ",""))')
 add('AE','Risk indicator',10,None,'=IF([AF]=0,"",IF(OR([G]="",[N]="",[I]="",[AM]=1,[BC]=1,[M]="WRONG FORWARDER"),"Red",IF(OR([AN]=1,[AO]=1,[AP]=1,[AQ]=1,[H]="",[AK]=0,[E]="",[M]="Non-standard forwarder"),"Orange","Green")))')
 # helpers
 add('AF','Active (1/0)',7,'0','=IF('+R('Line Number')+'="",0,1)')
@@ -322,13 +322,13 @@ add('BH','Stop first line',7,'0','=IF([BG]="",0,IF(COUNTIF($BG$'+str(R0)+':[BG],
 add('BI','Risk rank (3/2/1)',7,'0','=IF([AE]="Red",3,IF([AE]="Orange",2,IF([AE]="Green",1,0)))')
 add('BJ','In booking-plan filter',7,'0','=IF(OR([AF]=0,[S]=""),0,IF(AND(OR(PlanWeek="All",[AB]=PlanWeek),OR(PlanWhs="All",[BE]=PlanWhs),OR(PlanCountry="All",[D]=PlanCountry),OR(PlanFwd="All",[K]=PlanFwd)),1,0))')
 add('BK','Stop rank',7,'0','=IF(AND([BH]=1,[BJ]=1),COUNTIFS([BH:],1,[BJ:],1,[BG:],"<"&[BG])+1,"")')
-add('BL','Binding WH closure end',11,'dd-mmm-yy','=IF(OR([AF]=0,[Q]=""),"",INDEX(WH_End,[AJ],[AL]))')
+add('BL','Binding WH closure end',11,'mm-dd-yy','=IF(OR([AF]=0,[Q]=""),"",INDEX(WH_End,[AJ],[AL]))')
 add('BN','Pallet source',22,None,'=IF([AF]=0,"",IF([AI]>0,"Backlog col BZ",IF([G]<>"","SE REP qty / units per pallet","MISSING")))')
 add('BO','Order pallets (all lines)',10,'0','=IF([AF]=0,"",SUMIFS([G:],[B:],[B]))')
 add('BP','Order trucks (sum of line shares)',12,'0.0','=IF([AF]=0,"",SUMIFS([AA:],[B:],[B]))')
 add('BQ','Trucks counted once (if rounded up)',12,'0','=IF([W]="","",IF(COUNTIF($W$'+str(R0)+':[W],[W])=1,ROUNDUP([X]/[V],0),0))')
 add('BM','Stop+risk key',20,None,'=IF([BG]="","",[BG]&"|"&[BI])')
-add('BD','Latest pickup that meets WH closure',12,'dd-mmm-yy','=IF(OR([AF]=0,[Q]="",[N]=""),"",WORKDAY(IF(TTMode="Business",WORKDAY(WORKDAY([Q],-1,Holidays),-[N],Holidays),WORKDAY([Q],-1,Holidays)-[N])+1,-1,Holidays))')
+add('BD','Latest pickup that meets WH closure',12,'mm-dd-yy','=IF(OR([AF]=0,[Q]="",[N]=""),"",WORKDAY(IF(TTMode="Business",WORKDAY(WORKDAY([Q],-1,Holidays),-[N],Holidays),WORKDAY([Q],-1,Holidays)-[N])+1,-1,Holidays))')
 from openpyxl.utils import column_index_from_string as CI
 keys=[c[0] for c in cols]
 # order columns by letter
@@ -344,7 +344,7 @@ def tr(formula,r):
 # title
 T['A1']='Shipment tracking - order-line level'; T['A1'].font=f(18,True,BLUE)
 T['A2']='One row per SE REP order line. Pallets from Backlog_NL (col BZ). Columns A-AE and BE-BF are the planning view; the other columns are helpers (grouped - expand with [+]).'; T['A2'].font=f(9,c=GRAY)
-T['A3']='="Report date: "&TEXT(ReportDate,"dd-mmm-yyyy")&"   |   Lines: "&SUM(AF'+str(R0)+':AF'+str(R1)+')&"   |   RED: "&COUNTIF(AE'+str(R0)+':AE'+str(R1)+',"Red")&"   ORANGE: "&COUNTIF(AE'+str(R0)+':AE'+str(R1)+',"Orange")&"   GREEN: "&COUNTIF(AE'+str(R0)+':AE'+str(R1)+',"Green")'
+T['A3']='="Report date: "&TEXT(ReportDate,"dd/mm/yyyy")&"   |   Lines: "&SUM(AF'+str(R0)+':AF'+str(R1)+')&"   |   RED: "&COUNTIF(AE'+str(R0)+':AE'+str(R1)+',"Red")&"   ORANGE: "&COUNTIF(AE'+str(R0)+':AE'+str(R1)+',"Orange")&"   GREEN: "&COUNTIF(AE'+str(R0)+':AE'+str(R1)+',"Green")'
 T['A3'].font=f(10,True,BLUE)
 HR=5
 for key,header,width,fmt,formula in cols:
@@ -381,7 +381,7 @@ for i,wd in enumerate([2]+[13]*12+[2]): D_.column_dimensions[L(i+1)].width=wd
 for r in range(1,3):
     for c in range(1,15): D_.cell(row=r,column=c).fill=fill(BLUE)
 D_['B1']='Quarter-end truck planning & shipment tracking'; D_['B1'].font=Font(name=FONT,size=20,bold=True,color=WHITE)
-D_['B2']='="Executive dashboard  |  report date "&TEXT(ReportDate,"dd-mmm-yyyy")&"  |  quarter end "&TEXT(QEnd,"dd-mmm-yyyy")&"  |  truck capacity "&CapStd&" pallets (DG / CSS Battery "&CapDG&")"'
+D_['B2']='="Executive dashboard  |  report date "&TEXT(ReportDate,"dd/mm/yyyy")&"  |  quarter end "&TEXT(QEnd,"dd/mm/yyyy")&"  |  truck capacity "&CapStd&" pallets (DG / CSS Battery "&CapDG&")"'
 D_['B2'].font=Font(name=FONT,size=10,color=SKY)
 D_.row_dimensions[1].height=34; D_.row_dimensions[2].height=20
 # overline
@@ -395,7 +395,7 @@ for col,t in labels:
     c=D_[f'{col}5']; c.fill=INPUT_FILL; c.font=Font(name=FONT,size=11,bold=True,color='0000FF'); c.border=BOX; c.alignment=Alignment(horizontal='center')
     D_[f'{L(CI(col)+1)}5'].border=BOX; D_[f'{L(CI(col)+1)}5'].fill=INPUT_FILL
 D_['C5']='All'; D_['E5']='All'; D_['G5']='All'
-for col in 'IK': D_[f'{col}5'].number_format='dd-mmm-yyyy'
+for col in 'IK': D_[f'{col}5'].number_format='mm-dd-yy'
 D_['M4']='Clear dates = all'; D_['M4'].font=f(8,c=GRAY)
 D_.row_dimensions[5].height=22
 d1=DataValidation(type='list',formula1=f"{SN}$I$37:$I$57",allow_blank=False); d2=DataValidation(type='list',formula1='"All,DBS,MNT"',allow_blank=False); d3=DataValidation(type='list',formula1='"All,DG,Non-DG"',allow_blank=False)
@@ -465,7 +465,7 @@ small(DT+8,10,['Risk','Shipments'],[[k,f'=COUNTIFS({INF},1,{TR("AE")},"{k}")'] f
 WK0=DT+13
 small(WK0,10,['Pickup week','DBS trucks','MNT trucks','Pallets'],[
  [f'=FcstStart+7*{i}',f'=SUMIFS({TR("Z")},{INF},1,{TR("AB")},J{WK0+1+i},{TR("K")},"DBS")',f'=SUMIFS({TR("Z")},{INF},1,{TR("AB")},J{WK0+1+i},{TR("K")},"MNT")',f'=SUMIFS({TR("G")},{INF},1,{TR("AB")},J{WK0+1+i})'] for i in range(12)])
-for i in range(12): D_[f'J{WK0+1+i}'].number_format='dd-mmm'
+for i in range(12): D_[f'J{WK0+1+i}'].number_format='mm-dd-yy'
 # charts
 def style_bar(ch,title,w,h):
     ch.title=title; ch.width=w; ch.height=h; ch.roundedCorners=False
@@ -481,7 +481,7 @@ D_.add_chart(ch1,'B19')
 ch2=BarChart(); ch2.type='col'; ch2.grouping='stacked'; ch2.overlap=100; style_bar(ch2,'Estimated trucks per pickup week',16.8,9)
 ch2.add_data(Reference(D_,min_col=11,max_col=12,min_row=WK0,max_row=WK0+12),titles_from_data=True); ch2.set_categories(Reference(D_,min_col=10,min_row=WK0+1,max_row=WK0+12))
 ch2.series[0].graphicalProperties.solidFill=BLUE; ch2.series[1].graphicalProperties.solidFill=SKY
-ch2.x_axis.number_format='dd-mmm'; ch2.x_axis.delete=False; ch2.y_axis.delete=False; ch2.legend.position='b'
+ch2.x_axis.number_format='mm-dd-yy'; ch2.x_axis.delete=False; ch2.y_axis.delete=False; ch2.legend.position='b'
 D_.add_chart(ch2,'H19')
 def doughnut(title,cats,vals,anchor,colors):
     ch=DoughnutChart(); ch.title=title; ch.width=11; ch.height=8.5; ch.roundedCorners=False; ch.holeSize=55
@@ -524,7 +524,7 @@ for i in range(10):
     D_[f'B{r}']=i+1
     for cn,k in zip([3,4,6,7,8,9,10,11,12],['A','C','D','G','J','K','S','T','AD']):
         D_.cell(row=r,column=cn,value=f'=IFERROR(INDEX({TR(k)},{m}),"")')
-    D_[f'J{r}'].number_format='dd-mmm'; 
+    D_[f'J{r}'].number_format='mm-dd-yy'; 
     for cn in range(2,14):
         c=D_.cell(row=r,column=cn); c.font=f(9); c.border=Border(bottom=thin)
     D_[f'L{r}'].font=f(8,c=GRAY)
@@ -567,7 +567,7 @@ for i in range(12):
     W[f'M{r}']=f'=SUMPRODUCT((BkDate<>"")*(BkDate-WEEKDAY(BkDate,2)+1=A{r})*BkTrucks)'
     W[f'N{r}']=f'=MAX(0,L{r}-M{r})'
     W[f'O{r}']=f'=IF(B{r}<ReportDate,"Past week",IF(A{r}<=ReportDate,"Current week",""))'
-    W[f'A{r}'].number_format='dd-mmm-yy'; W[f'B{r}'].number_format='dd-mmm-yy'
+    W[f'A{r}'].number_format='mm-dd-yy'; W[f'B{r}'].number_format='mm-dd-yy'
 r=17
 W[f'A{r}']='Outside range / undated'
 for col,fm in (('D',f'=COUNTIFS({TR("AF")},1)-SUM(D5:D16)'),('E',f'=SUMIFS({TR("G")},{TR("AF")},1)-SUM(E5:E16)'),
@@ -605,7 +605,7 @@ for bi,(fw,dg) in enumerate(blocks):
     W.row_dimensions[top+1].height=28
     for i in range(12):
         r=top+2+i
-        W[f'A{r}']=f'=$A${5+i}'; W[f'A{r}'].number_format='dd-mmm-yy'
+        W[f'A{r}']=f'=$A${5+i}'; W[f'A{r}'].number_format='mm-dd-yy'
         W[f'B{r}']=f'=SUMIFS({TR("Z")},{TR("AB")},$A{r},{TR("K")},"{fw}",{TR("J")},"{dg}")'
         for k in range(20):
             cl=L(3+k)
@@ -789,20 +789,20 @@ P.column_dimensions['AA'].hidden=True; P.column_dimensions['Z'].hidden=True
 for r_ in (1,2):
     for c_ in range(1,23): P.cell(row=r_,column=c_).fill=fill(BLUE)
 P['B1']='Weekly booking plan - trucks to book'; P['B1'].font=Font(name=FONT,size=20,bold=True,color=WHITE)
-P['B2']='="One row per delivery stop: pickup date x sending warehouse x destination x customer x address x cargo type x forwarder.  Report date "&TEXT(ReportDate,"dd-mmm-yyyy")&"  |  ESTIMATED trucks, capacity "&CapStd&" pallets (DG "&CapDG&")"'; P['B2'].font=Font(name=FONT,size=10,color=SKY)
+P['B2']='="One row per delivery stop: pickup date x sending warehouse x destination x customer x address x cargo type x forwarder.  Report date "&TEXT(ReportDate,"dd/mm/yyyy")&"  |  ESTIMATED trucks, capacity "&CapStd&" pallets (DG "&CapDG&")"'; P['B2'].font=Font(name=FONT,size=10,color=SKY)
 P.row_dimensions[1].height=34
 for c_ in range(2,3): P.cell(row=3,column=c_).fill=fill('FF3232')
 P.row_dimensions[3].height=4
 # helper dropdown lists
 P['Z4']='All'
-for i in range(12): P.cell(row=5+i,column=26,value=f"='Weekly Truck Forecast'!A{5+i}").number_format='dd-mmm-yy'
+for i in range(12): P.cell(row=5+i,column=26,value=f"='Weekly Truck Forecast'!A{5+i}").number_format='mm-dd-yy'
 sel=[('B','Week (pickup week start)',2),('D','Sending warehouse',1),('E','Country',1),('F','Forwarder',1)]
 for col,lab,span in sel:
     P[f'{col}4']=lab; P[f'{col}4'].font=f(9,True,GRAY)
 P.merge_cells('B5:C5')
 for cell in ('B5','D5','E5','F5','C5'):
     c=P[cell]; c.fill=INPUT_FILL; c.font=Font(name=FONT,size=11,bold=True,color='0000FF'); c.border=BOX; c.alignment=Alignment(horizontal='center')
-    P[cell].number_format='dd-mmm-yyyy'
+    P[cell].number_format='mm-dd-yy'
 for cell in ('B5','D5','E5','F5'): P[cell]='All'
 P.row_dimensions[5].height=22
 dvw=DataValidation(type='list',formula1="'Weekly Booking Plan'!$Z$4:$Z$16",allow_blank=False); dvh=DataValidation(type='list',formula1=f"{SN}$L$37:$L$45",allow_blank=False)
@@ -849,7 +849,7 @@ for i in range(PCAP):
     P[f'V{r_}']=f'=IF($AA{r_}="","",IFERROR(INDEX({TR("AD")},MATCH({key}&"|"&{worst},{TR("BM")},0)),""))'
     for c_ in range(1,23):
         cell=P.cell(row=r_,column=c_); cell.font=f(9); cell.border=Border(bottom=thin)
-    for col in 'BCNOP': P[f'{col}{r_}'].number_format='dd-mmm-yy'
+    for col in 'BCNOP': P[f'{col}{r_}'].number_format='mm-dd-yy'
     P[f'M{r_}'].number_format='#,##0'; P[f'R{r_}'].number_format='0.00'; P[f'Q{r_}'].font=f(10,True,BLUE)
     for col in 'ABCDEHIJKLQRSTU': P[f'{col}{r_}'].alignment=Alignment(horizontal='center')
     P[f'A{r_}'].font=f(8,c=GRAY)
@@ -886,5 +886,7 @@ for r_ in range(43,63):
 for c_ in ('B8','D8','E8'): P[c_].number_format='#,##0.0'
 for r_ in range(PR0,PR0+PCAP):
     for c_ in 'QS': P[f'{c_}{r_}'].number_format='0.0'
+for k_ in ('M','O','P','T','U','V','X','Y','AA','BN','BO','BP'): T.column_dimensions[k_].hidden=True
+for k_ in ('J','O','R','S','T'): P.column_dimensions[k_].hidden=True
 wb.calculation.fullCalcOnLoad=True
 wb.save(OUT); print('saved',OUT)
