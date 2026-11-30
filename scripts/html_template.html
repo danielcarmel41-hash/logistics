@@ -2,12 +2,13 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quarter-end truck planning</title>
 <style>
-:root{--blue:#00082E;--azure:#2E8FD6;--sky:#78BAE6;--ink:#232323;--gray:#696969;--line:#D5DCE8;--bg:#F3F6FB;--card:#fff;--red:#F7B6B6;--redt:#7A0000;--org:#FFD59A;--orgt:#7A4A00;--grn:#BFE3C8;--grnt:#1D5A33}
-@media (prefers-color-scheme:dark){:root{--ink:#E8ECF4;--gray:#A7B0C2;--line:#2A3552;--bg:#0A1022;--card:#121A33}}
+:root{--blue:#00082E;--azure:#2E8FD6;--sky:#78BAE6;--ink:#232323;--gray:#696969;--line:#D5DCE8;--bg:#F3F6FB;--card:#fff;--kpi:#00082E;--red:#F7B6B6;--redt:#7A0000;--org:#FFD59A;--orgt:#7A4A00;--grn:#BFE3C8;--grnt:#1D5A33}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#E8ECF4;--gray:#A7B0C2;--line:#2A3552;--bg:#0A1022;--card:#121A33;--kpi:#fff;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#E8ECF4;--gray:#A7B0C2;--line:#2A3552;--bg:#0A1022;--card:#121A33;--kpi:#fff;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,"Segoe UI",system-ui,sans-serif}
-header{background:#00082E;color:#fff;padding:14px 20px 12px;border-bottom:4px solid #FF3232}
+header{background:#00082E;color:#fff;padding:14px max(16px,env(safe-area-inset-left,0px)) 12px;border-bottom:4px solid #FF3232}
 header h1{margin:0;font-size:20px;font-weight:700}header p{margin:2px 0 0;color:var(--sky);font-size:12px}
-main{padding:14px 20px 40px;max-width:1700px;margin:0 auto}
+main{padding:14px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));max-width:1700px;margin:0 auto}
 .filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
 .filters label{display:flex;flex-direction:column;font-size:11px;color:var(--gray);font-weight:600;gap:3px}
 .filters select,.filters input{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
@@ -22,7 +23,7 @@ button{font:inherit;font-size:13px;padding:7px 12px;border-radius:6px;border:1px
 button.ghost{background:transparent;color:var(--azure)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
 .kpi{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--azure);border-radius:8px;padding:10px 12px}
-.kpi.r{border-top-color:#FF3232}.kpi b{display:block;font-size:24px;color:var(--blue)}@media (prefers-color-scheme:dark){.kpi b{color:#fff}}
+.kpi.r{border-top-color:#FF3232}.kpi b{display:block;font-size:24px;color:var(--kpi)}
 .kpi span{font-size:11px;color:var(--gray);font-weight:600;text-transform:none}
 .kpi small{display:block;font-size:11px;color:var(--gray)}
 .tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:6px}
@@ -143,11 +144,11 @@ function render(){
     const d=mk(x=>x.fwd==='DBS'),m=mk(x=>x.fwd==='MNT'),dg=mk(x=>x.cargo==='DG'),nd=mk(x=>x.cargo!=='DG');
     const rows=weeks.map(w=>({week:w,stops:fs.filter(x=>x.week===w).length,pallets:sum(fs.filter(x=>x.week===w),'pallets'),dbs:d[w],mnt:m[w],dg:dg[w],nd:nd[w],tot:d[w]+m[w]}));
     const wc=[['week','Week of',v=>fmtD(v)],['stops','Stops','n',0],['pallets','Pallets','n',0],['dbs','Trucks DBS','n',1],['mnt','Trucks MNT','n',1],['dg','Trucks DG','n',1],['nd','Trucks Non-DG','n',1],['tot','TOTAL trucks','n',1,'big']];
-    h=`<div class="charts"><div class="card"><h3>Estimated trucks per pickup week - by forwarder</h3>${stack(weeks,[d,m],['#00082E','#78BAE6'],['DBS','MNT'])}<div class="leg"><span><i style="background:#00082E"></i>DBS</span><span><i style="background:#78BAE6"></i>MNT</span></div></div><div class="card"><h3>Estimated trucks per pickup week - DG vs Non-DG</h3>${stack(weeks,[nd,dg],['#2E8FD6','#FF3232'],['Non-DG','DG'])}<div class="leg"><span><i style="background:#2E8FD6"></i>Non-DG</span><span><i style="background:#FF3232"></i>DG</span></div></div></div>`+`<div class="bar"><span>Trucks by week (follows the filters)</span><button id="exp">Export CSV</button></div>`+table('t_week',wc,rows,false);window._cols=wc;window._rows=rows}
+    h=`<div class="charts"><div class="card"><h3>Estimated trucks per pickup week - by forwarder</h3>${stack(weeks,[d,m],['#2E8FD6','#78BAE6'],['DBS','MNT'])}<div class="leg"><span><i style="background:#2E8FD6"></i>DBS</span><span><i style="background:#78BAE6"></i>MNT</span></div></div><div class="card"><h3>Estimated trucks per pickup week - DG vs Non-DG</h3>${stack(weeks,[nd,dg],['#78BAE6','#2E8FD6'],['Non-DG','DG'])}<div class="leg"><span><i style="background:#78BAE6"></i>Non-DG</span><span><i style="background:#2E8FD6"></i>DG</span></div></div></div>`+`<div class="bar"><span>Trucks by week (follows the filters)</span><button id="exp">Export CSV</button></div>`+table('t_week',wc,rows,false);window._cols=wc;window._rows=rows}
   else if(TAB==='country'){
     const cs=uniq(fs,'country');const rows=cs.map(c=>{const a=fs.filter(x=>x.country===c);return{country:c,stops:a.length,pallets:sum(a,'pallets'),value:sum(a,'value'),dbs:sum(a.filter(x=>x.fwd==='DBS'),'trucks'),mnt:sum(a.filter(x=>x.fwd==='MNT'),'trucks'),tot:sum(a,'trucks')}}).sort((a,b)=>b.pallets-a.pallets);
     const cc=[['country','Country'],['stops','Stops','n',0],['pallets','Pallets','n',0],['value','Value USD','n',0],['dbs','Trucks DBS','n',1],['mnt','Trucks MNT','n',1],['tot','TOTAL trucks','n',1,'big']];
-    h=`<div class="charts"><div class="card"><h3>Pallets by destination country</h3>${hbar(rows.map(r=>[r.country,r.pallets]),'#2E8FD6')}</div><div class="card"><h3>Estimated trucks by destination country</h3>${hbar(rows.map(r=>[r.country,r.tot]),'#00082E')}</div></div><div class="bar"><span>By destination country (follows the filters)</span><button id="exp">Export CSV</button></div>`+table('t_country',cc,rows,false);window._cols=cc;window._rows=rows}
+    h=`<div class="charts"><div class="card"><h3>Pallets by destination country</h3>${hbar(rows.map(r=>[r.country,r.pallets]),'#2E8FD6')}</div><div class="card"><h3>Estimated trucks by destination country</h3>${hbar(rows.map(r=>[r.country,r.tot]),'#78BAE6')}</div></div><div class="bar"><span>By destination country (follows the filters)</span><button id="exp">Export CSV</button></div>`+table('t_country',cc,rows,false);window._cols=cc;window._rows=rows}
   $('#view').innerHTML=h;
   const map={plan:['t_plan',colsPlan,fs,'booking_plan.csv'],lines:['t_lines',colsLines,fl,'shipment_lines.csv'],orders:['t_orders',window._cols,window._rows,'by_order.csv'],issues:['t_issues',window._cols,window._rows,'exceptions.csv'],weekly:['t_week',window._cols,window._rows,'weekly_trucks.csv'],country:['t_country',window._cols,window._rows,'by_country.csv']}[TAB];
   bindSort(map[0],map[1]);const b=$('#exp');if(b)b.onclick=()=>{const st=sortSt[map[0]];let r=map[2];if(st)r=[...r].sort((a,b)=>{const x=a[st[0]],y=b[st[0]];return(x>y?1:x<y?-1:0)*st[1]});csv(map[1],r,map[3])}}
