@@ -766,7 +766,7 @@ K.sheet_properties.tabColor=AZURE
 
 # ---------- Weekly Booking Plan ----------
 P=wb.create_sheet('Weekly Booking Plan',1); P.sheet_view.showGridLines=False; P.sheet_properties.tabColor=BLUE
-for i,wd in enumerate([5,11,11,13,15,32,46,9,9,6,8,6,12,11,11,11,9,8,9,8,9,52]): P.column_dimensions[L(i+1)].width=wd
+for i,wd in enumerate([5,11,11,13,15,32,46,9,9,6,8,6,16,12,12,12,10,8,9,8,9,52]): P.column_dimensions[L(i+1)].width=wd
 P.column_dimensions['AA'].hidden=True; P.column_dimensions['Z'].hidden=True
 for r_ in (1,2):
     for c_ in range(1,23): P.cell(row=r_,column=c_).fill=fill(BLUE)
