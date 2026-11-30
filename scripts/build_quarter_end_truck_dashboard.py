@@ -43,19 +43,30 @@ wsR.sheet_view.showGridLines=True; wsB.sheet_view.showGridLines=True
 def name(n,ref): wb.defined_names[n]=DefinedName(n,attr_text=ref)
 
 # ---------- raw sheets (copied unchanged) ----------
-def copy_raw(src_path,sheet,dst):
+def copy_raw(src_path,sheet,dst,skip_col=None,skip_word=None):
     s=openpyxl.load_workbook(src_path)[sheet]
+    hdr_=[c.value for c in s[1]]
+    sc=hdr_.index(skip_col)+1 if skip_col else None
+    newr=0; skipped=0
     for row in s.iter_rows():
+        r0=row[0].row
+        if r0>1 and sc and skip_word in str(s.cell(row=r0,column=sc).value or '').upper():
+            skipped+=1; continue
+        newr+=1
         for c in row:
             if c.value is None: continue
-            d=dst.cell(row=c.row,column=c.column,value=c.value)
+            v=c.value
+            if isinstance(v,str) and v.startswith('=') and r0!=newr:
+                v=re.sub(r'(?<![A-Z0-9_])(\$?[A-Z]{1,3})'+str(r0)+r'(?![0-9])',lambda m:m.group(1)+str(newr),v)
+            d=dst.cell(row=newr,column=c.column,value=v)
             if isinstance(c.value,(dt.datetime,dt.date)): d.number_format='yyyy-mm-dd hh:mm' if isinstance(c.value,dt.datetime) and (c.value.hour or c.value.minute or c.value.second) else 'yyyy-mm-dd'
     for c in dst[1]: c.font=Font(name=FONT,bold=True,color=WHITE,size=9); c.fill=fill(BLUE)
     dst.freeze_panes='A2'
     hdr=[c.value for c in dst[1]]
+    if skip_col: print('skipped',skipped,skip_word,'rows from',sheet)
     return hdr
 rep_h=copy_raw(REP_SRC,'Sheet2',wsR)
-bl_h=copy_raw(BL_SRC,'Backlog - NL',wsB)
+bl_h=copy_raw(BL_SRC,'Backlog - NL',wsB,skip_col='Forwarder',skip_word='UPS')
 wsR.sheet_properties.tabColor=GRAY; wsB.sheet_properties.tabColor=GRAY
 RC=lambda h: L(rep_h.index(h)+1)
 BC=lambda h: L(bl_h.index(h)+1)
@@ -170,6 +181,7 @@ notes=[
  'Customer closures come from "Close WH - Christmas 2026" (sheet Summary 2026). Customers can have several windows; the workbook checks every window, so a customer that reopens between two closures is handled. "Final WH close in Q" = start of the latest window that begins on/before quarter end.',
  'Trucks = ROUNDUP(pallets / capacity) per group of Country + Forwarder + DG/Non-DG + pickup date. Only LAND lines are trucked; SEA/AIR lines are listed but need no truck.',
  'Risk colours: RED = missing pallets/TT/date, pickup date already passed, wrong forwarder, or TT not synced with document close + customer WH closure. ORANGE = pickup within the approaching window, high pallet volume, long TT vs window, tight buffer, missing value / closure data, non-standard forwarder. GREEN = none of these.',
+ 'UPS (courier) lines were removed from the Backlog_NL copy (16 lines, none of them in SE REP), so they are not part of any plan figure. All other Backlog rows are unchanged.',
  'Weekly Booking Plan tab: one row per delivery stop (pickup date + sending warehouse + country + customer + address + cargo type + forwarder), sorted by date, filterable by week / warehouse / country / forwarder. Trucks are loaded per sending warehouse.',
  'Capacity: the Tracking sheet is pre-built for 800 order lines (SE_REP rows 2-801) and Backlog_NL rows 2-3000. Paste a refreshed SE REP export over SE_REP and a refreshed Backlog over Backlog_NL (same columns) and everything updates.',
 ]
