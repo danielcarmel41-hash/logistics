@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Orange risk reasons</title></head>
+<body style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#232323">
+<p>Why a delivery stop is rated <b>ORANGE</b> (91 of 206 stops):</p>
+<table style="border-collapse:collapse;font-size:13px" cellpadding="6">
+<thead><tr style="background:#00082E;color:#ffffff;text-align:left">
+<th style="border:1px solid #D5DCE8">Trigger</th><th style="border:1px solid #D5DCE8">What it means</th><th style="border:1px solid #D5DCE8;text-align:right">Orange stops</th></tr></thead>
+<tbody>
+<tr><td style="border:1px solid #D5DCE8"><b>Pickup within 7 days</b></td><td style="border:1px solid #D5DCE8">Pickup date falls within 7 days of the report date. An urgency flag, not a closure risk. For 53 stops this is the only reason.</td><td style="border:1px solid #D5DCE8;text-align:right">69</td></tr>
+<tr><td style="border:1px solid #D5DCE8"><b>Tight window</b></td><td style="border:1px solid #D5DCE8">Arrival is expected 0 to 2 days before the customer warehouse closes.</td><td style="border:1px solid #D5DCE8;text-align:right">15</td></tr>
+<tr><td style="border:1px solid #D5DCE8"><b>20 pallets or more</b></td><td style="border:1px solid #D5DCE8">Large stop that needs additional truck capacity and early booking.</td><td style="border:1px solid #D5DCE8;text-align:right">13</td></tr>
+<tr><td style="border:1px solid #D5DCE8"><b>Long transit time vs. time left</b></td><td style="border:1px solid #D5DCE8">Transit time uses at least 50% of the days left before the customer warehouse closes.</td><td style="border:1px solid #D5DCE8;text-align:right">6</td></tr>
+<tr><td style="border:1px solid #D5DCE8"><b>No closure data</b></td><td style="border:1px solid #D5DCE8">Customer closure dates are missing, so the delivery cannot be checked against the closure.</td><td style="border:1px solid #D5DCE8;text-align:right">6</td></tr>
+<tr><td style="border:1px solid #D5DCE8"><b>No value</b></td><td style="border:1px solid #D5DCE8">Shipment value is missing in the source data.</td><td style="border:1px solid #D5DCE8;text-align:right">3</td></tr>
+</tbody></table>
+<p style="font-size:12px;color:#696969">A stop can have several reasons, so the counts add up to more than 91. The Issue column in the Booking plan always shows the reason(s).<br>
+RED = cannot be planned or will fail (missing pallets or transit time, pickup date passed, wrong forwarder, or arrival inside the customer's warehouse closure). GREEN = none of the above.</p>
+</body></html>
