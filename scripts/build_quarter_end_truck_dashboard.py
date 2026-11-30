@@ -327,6 +327,10 @@ add('BN','Pallet source',22,None,'=IF([AF]=0,"",IF([AI]>0,"Backlog col BZ",IF([G
 add('BO','Order pallets (all lines)',10,'0','=IF([AF]=0,"",SUMIFS([G:],[B:],[B]))')
 add('BP','Order trucks (sum of line shares)',12,'0.0','=IF([AF]=0,"",SUMIFS([AA:],[B:],[B]))')
 add('BQ','Trucks counted once (if rounded up)',12,'0','=IF([W]="","",IF(COUNTIF($W$'+str(R0)+':[W],[W])=1,ROUNDUP([X]/[V],0),0))')
+add('BR','Part number',17,None,'=IF([AF]=0,"",'+R('Part Number')+'&"")')
+add('BS','Product (sub-group)',28,None,'=IF([AF]=0,"",'+R('Product Sub-Group')+'&"")')
+add('BT','Order first in stop',10,None,'=IF([BG]="","",IF(COUNTIFS($BG$'+str(R0)+':[BG],[BG],$B$'+str(R0)+':[B],[B])=1,[B],""))')
+add('BU','P/N first in stop',14,None,'=IF(OR([BG]="",[BR]=""),"",IF(COUNTIFS($BG$'+str(R0)+':[BG],[BG],$BR$'+str(R0)+':[BR],[BR])=1,[BR],""))')
 add('BM','Stop+risk key',20,None,'=IF([BG]="","",[BG]&"|"&[BI])')
 add('BD','Latest pickup that meets WH closure',12,'mm-dd-yy','=IF(OR([AF]=0,[Q]="",[N]=""),"",WORKDAY(IF(TTMode="Business",WORKDAY(WORKDAY([Q],-1,Holidays),-[N],Holidays),WORKDAY([Q],-1,Holidays)-[N])+1,-1,Holidays))')
 from openpyxl.utils import column_index_from_string as CI
@@ -860,8 +864,16 @@ P.conditional_formatting.add(rg,CellIsRule(operator='equal',formula=['"Green"'],
 P.conditional_formatting.add(f'I{PR0}:I{PR0+PCAP-1}',CellIsRule(operator='equal',formula=['"MNT"'],font=Font(name=FONT,bold=True,color=AZURE)))
 P.conditional_formatting.add(f'A{PR0+1}:V{PR0+PCAP-1}',FormulaRule(formula=[f'AND($B{PR0+1}<>"",$B{PR0+1}<>$B{PR0})'],border=Border(top=Side(style='medium',color=BLUE))))
 P.conditional_formatting.add(f'N{PR0}:N{PR0+PCAP-1}',FormulaRule(formula=[f'AND(ISNUMBER($N{PR0}),ISNUMBER($P{PR0}),$P{PR0}>=$N{PR0})'],fill=RED_F))
+from openpyxl.worksheet.formula import ArrayFormula
+for col_,lab_,wd_,src_ in (('W','Order(s)',18,'BT'),('X','Line(s)',34,'A'),('Y','P/N',34,'BU')):
+    c=P[f'{col_}{PH}']; c.value=lab_; c.font=f(9,True,WHITE); c.fill=fill(BLUE); c.alignment=Alignment(wrap_text=True,horizontal='center',vertical='center'); c.border=BOX
+    P.column_dimensions[col_].width=wd_
+    for i_ in range(PCAP):
+        r_=PR0+i_; ref_=f'{col_}{r_}'
+        P[ref_]=ArrayFormula(ref_,f'=IF($AA{r_}="","",_xlfn.TEXTJOIN(", ",TRUE,IF({TR("BG")}=INDEX({TR("BG")},$AA{r_}),{TR(src_)},"")))')
+        P[ref_].font=f(9); P[ref_].border=Border(bottom=thin)
 P.freeze_panes=f'H{PR0}'
-P.auto_filter.ref=f'A{PH}:V{PR0+PCAP-1}'
+P.auto_filter.ref=f'A{PH}:Y{PR0+PCAP-1}'
 P.page_setup.orientation='landscape'; P.page_setup.fitToWidth=1; P.page_setup.fitToHeight=0
 P.sheet_properties.pageSetUpPr=openpyxl.worksheet.properties.PageSetupProperties(fitToPage=True)
 
@@ -886,7 +898,7 @@ for r_ in range(43,63):
 for c_ in ('B8','D8','E8'): P[c_].number_format='#,##0.0'
 for r_ in range(PR0,PR0+PCAP):
     for c_ in 'QS': P[f'{c_}{r_}'].number_format='0.0'
-for k_ in ('M','O','P','T','U','V','X','Y','AA','BN','BO','BP'): T.column_dimensions[k_].hidden=True
+for k_ in ('M','O','P','T','U','V','X','Y','AA','BN','BO','BP','BT','BU'): T.column_dimensions[k_].hidden=True
 for k_ in ('J','O','R','S','T'): P.column_dimensions[k_].hidden=True
 wb.calculation.fullCalcOnLoad=True
 wb.save(OUT); print('saved',OUT)

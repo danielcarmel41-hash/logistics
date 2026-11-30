@@ -20,6 +20,12 @@ SHORT=[('No pallet','No pallets'),('NOT SYNCED','TT not synced'),('Wrong forward
 def short(r):
     r=str(r or ''); return '; '.join(v for k,v in SHORT if k in r)
 ACTION={'No pallets':'Add pallets in Backlog (col BZ)','TT not synced':'Agree delivery date with customer or change document close date','Wrong forwarder':'Change forwarder in system to the rule result','Pickup date passed':'Ship now or re-plan with customer','No TT':'Add transit time','No value':'Add shipment value in SE REP','No closure data':'Get customer warehouse closure dates','No family type':'Add family type in SE REP'}
+def nk(d,w,c,cu,a,cg,f):
+    return (pd.Timestamp(d).strftime('%Y%m%d') if pd.notna(d) else '',w,c,str(cu)[:30],' '.join(str(a).split())[:30],cg,f)
+trk['_k']=[nk(*x) for x in zip(trk['Pickup date (= doc close)'],trk['Sending warehouse'],trk['Country'],trk['Customer'],trk['Delivery address'],trk['DG / Non-DG'],trk['Assigned forwarder (rule)'])]
+plan['_k']=[nk(*x) for x in zip(plan['Pickup date (doc close)'],plan['Sending warehouse'],plan['Destination country'],plan['Customer'],plan['Delivery address'],plan['Cargo type'],plan['Forwarder'])]
+uq=lambda seq: ', '.join(dict.fromkeys(str(v) for v in seq if v not in (None,'')))
+_g=trk.groupby('_k'); ORD={k:uq(v['Order #']) for k,v in _g}; LIN={k:uq(v['Line ID']) for k,v in _g}; PNM={k:uq(v['Part number']) for k,v in _g}
 plan['Issue']=plan['Risk reasons (worst line of the stop)'].map(short)
 trk['Issue']=trk['Risk reasons'].map(short)
 num=lambda s: pd.to_numeric(s,errors='coerce')
@@ -90,7 +96,7 @@ rows=[('SECTION','What this report is'),
 ('SECTION','How dates and risk work'),
 ('Pickup date','Equals the shipping-document close date. It cannot be brought forward. Weekend / holiday dates move to the previous working day.'),
 ('Customer closure','Arrival = pickup date + transit time (working days). If arrival lands inside the customer warehouse closure, the stop is RED "TT not synced" and Exceptions shows the latest pickup date that would still fit.'),
-('Colours','RED = cannot be planned or will fail (missing pallets / TT, pickup date passed, wrong forwarder, TT not synced). ORANGE = attention (pickup within 7 days, 20+ pallets, tight window, missing value / closure data). GREEN = on track.'),
+('Colours','RED = cannot be planned or will fail (missing pallets / TT, pickup date passed, wrong forwarder, TT not synced). ORANGE = attention, even if the closure is not at risk: pickup within 7 days of the report date (urgency), 20+ pallets on a stop, arrival within 2 days of the closure, long transit time versus the time left, missing value or closure data. GREEN = none of these. The Issue column always states the reason.'),
 ('SECTION','Open items - decisions or data needed'),
 ('TT not synced',f'{sync_stops} stops ({sync_lines} lines): delivery would arrive while the customer warehouse is closed. Needs a decision with the customer or a change of the document close date.'),
 ('Wrong forwarder',f'{wrong} lines already assigned to a forwarder that conflicts with the rule - correct in the system.'),
@@ -145,28 +151,29 @@ for i,row in enumerate(m.itertuples(index=False)):
 W.freeze_panes='A5'
 # ---------- 3. Booking plan ----------
 P=out.create_sheet('Booking plan'); title(P,'Booking plan - one row per delivery stop','Trucks to book = whole trucks for that stop (33 pallets; DG 9). Sorted by pickup date. Use the filters in the header row.')
-bp=pd.DataFrame({'Week start':pd.to_datetime(plan['Week start']),'PU week #':pd.to_datetime(plan['Week start']).dt.isocalendar().week.astype(int),'Pickup date':pd.to_datetime(plan['Pickup date (doc close)']),'Sending warehouse':plan['Sending warehouse'],'Destination':plan['Destination country'],'Customer':plan['Customer'],'Delivery address':plan['Delivery address'],'Cargo':plan['Cargo type'],'Forwarder':plan['Forwarder'],'Pallets':plan['Pallets'],'TT (days)':num(plan['TT (days)']),'Value (USD)':plan['Value'],'Customer WH closes':pd.to_datetime(plan['Customer WH closes from']),'Arrival':pd.to_datetime(plan['Arrival if shipped at pickup date']),'Trucks to book':plan['Trucks to book'],'Risk':plan['Risk'],'Issue':plan['Issue']})
-sheet_table(P,bp,[11,8,11,13,14,32,46,9,9,8,7,12,12,11,9,8,40],datecols=('Week start','Pickup date','Customer WH closes','Arrival'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4,boldcols=('Trucks to book',))
+_pu=pd.to_datetime(plan['Pickup date (doc close)']); _cl=pd.to_datetime(plan['Customer WH closes from'])
+bp=pd.DataFrame({'Week start':pd.to_datetime(plan['Week start']),'PU week #':pd.to_datetime(plan['Week start']).dt.isocalendar().week.astype(int),'Pickup date':_pu,'Sending warehouse':plan['Sending warehouse'],'Destination':plan['Destination country'],'Customer':plan['Customer'],'Delivery address':plan['Delivery address'],'Order(s)':plan['_k'].map(ORD),'Line(s)':plan['_k'].map(LIN),'P/N':plan['_k'].map(PNM),'Cargo':plan['Cargo type'],'Forwarder':plan['Forwarder'],'Pallets':plan['Pallets'],'TT (days)':num(plan['TT (days)']),'Value (USD)':plan['Value'],'Customer WH closes':_cl,'Days PU to WH closure':(_cl-_pu).dt.days,'Arrival':pd.to_datetime(plan['Arrival if shipped at pickup date']),'Trucks to book':plan['Trucks to book'],'Risk':plan['Risk'],'Issue':plan['Issue']})
+sheet_table(P,bp,[11,8,11,13,14,32,46,16,30,30,9,9,8,7,12,12,10,11,9,8,40],datecols=('Week start','Pickup date','Customer WH closes','Arrival'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4,boldcols=('Trucks to book',))
 P.freeze_panes='G5'
 # ---------- 4. By order ----------
 ords=trk.assign(share=num(trk['Truck allocation (share)']),pal=num(trk['Pallets']),val=num(trk['Shipment value (USD)']),rk=trk['Risk indicator'].map({'Red':3,'Orange':2,'Green':1}))
-og=ords.groupby(['Order #','Pickup date (= doc close)','DG / Non-DG'],dropna=False).agg(Customer=('Customer','first'),Destination=('Country','first'),Forwarder=('Assigned forwarder (rule)','first'),Lines=('Line ID','size'),Pallets=('pal','sum'),Value=('val','sum'),Trucks=('share','sum'),rk=('rk','max')).reset_index()
+og=ords.groupby(['Order #','Pickup date (= doc close)','DG / Non-DG'],dropna=False).agg(Customer=('Customer','first'),Destination=('Country','first'),Forwarder=('Assigned forwarder (rule)','first'),Lines=('Line ID','size'),Pallets=('pal','sum'),Value=('val','sum'),Trucks=('share','sum'),PN=('Part number',uq),rk=('rk','max')).reset_index()
 og['Risk']=og['rk'].map({3:'Red',2:'Orange',1:'Green'}); og=og.sort_values(['Pickup date (= doc close)','Order #'])
 O=out.create_sheet('By order'); title(O,'By order','One row per order, pickup date and cargo type. "Trucks" is this order\'s share of the truck(s) - whole numbers when the order has the truck to itself.')
-bo=pd.DataFrame({'Order':og['Order #'],'Pickup date':pd.to_datetime(og['Pickup date (= doc close)']),'Customer':og['Customer'],'Destination':og['Destination'],'Cargo':og['DG / Non-DG'],'Forwarder':og['Forwarder'],'Lines':og['Lines'],'Pallets':og['Pallets'],'Value (USD)':og['Value'],'Trucks':og['Trucks'],'Risk':og['Risk']})
-sheet_table(O,bo,[10,11,32,14,9,9,7,8,12,8,8],datecols=('Pickup date',),numfmt={'Value (USD)':'#,##0','Trucks':'0.0#'},riskcol='Risk',r0=4,boldcols=('Trucks',))
+bo=pd.DataFrame({'Order':og['Order #'],'Pickup date':pd.to_datetime(og['Pickup date (= doc close)']),'Customer':og['Customer'],'Destination':og['Destination'],'Cargo':og['DG / Non-DG'],'Forwarder':og['Forwarder'],'P/N':og['PN'],'Lines':og['Lines'],'Pallets':og['Pallets'],'Value (USD)':og['Value'],'Trucks':og['Trucks'],'Risk':og['Risk']})
+sheet_table(O,bo,[10,11,32,14,9,9,30,7,8,12,8,8],datecols=('Pickup date',),numfmt={'Value (USD)':'#,##0','Trucks':'0.0#'},riskcol='Risk',r0=4,boldcols=('Trucks',))
 # ---------- 5. Exceptions ----------
 ex=trk[trk['Issue'].str.contains('No pallets|TT not synced|Wrong forwarder|Pickup date passed|No TT|No value|No closure data|No family')].copy()
 def action(i):
     return ' | '.join(ACTION[k] for k in ACTION if k in i)
 ex['Action']=ex['Issue'].map(action)
 X=out.create_sheet('Exceptions'); title(X,'Exceptions - lines that need action',f'{len(ex)} order lines. Orange-only items (e.g. pickup within 7 days) are not listed here.')
-xd=pd.DataFrame({'Order':ex['Order #'],'Line':ex['Line ID'],'Customer':ex['Customer'],'Destination':ex['Country'],'Pickup date':pd.to_datetime(ex['Pickup date (= doc close)']),'Customer WH closes':pd.to_datetime(ex['Binding WH closure start']),'Latest pickup that fits':pd.to_datetime(ex['Latest pickup that meets WH closure']),'Pallets':num(ex['Pallets']),'Issue':ex['Issue'],'What to do':ex['Action']}).sort_values(['Pickup date','Order'])
-sheet_table(X,xd,[10,15,30,13,11,12,13,8,38,60],datecols=('Pickup date','Customer WH closes','Latest pickup that fits'),r0=4)
+xd=pd.DataFrame({'Order':ex['Order #'],'Line':ex['Line ID'],'Customer':ex['Customer'],'Destination':ex['Country'],'Pickup date':pd.to_datetime(ex['Pickup date (= doc close)']),'Customer WH closes':pd.to_datetime(ex['Binding WH closure start']),'Latest pickup that fits':pd.to_datetime(ex['Latest pickup that meets WH closure']),'P/N':ex['Part number'],'Pallets':num(ex['Pallets']),'Issue':ex['Issue'],'What to do':ex['Action']}).sort_values(['Pickup date','Order'])
+sheet_table(X,xd,[10,15,30,13,11,12,13,18,8,38,60],datecols=('Pickup date','Customer WH closes','Latest pickup that fits'),r0=4)
 # ---------- 6. Shipment lines ----------
 Lg=out.create_sheet('Shipment lines'); title(Lg,'Shipment lines','All order lines from SE REP with the planning result.')
-ld=pd.DataFrame({'Line':trk['Line ID'],'Order':trk['Order #'],'Customer':trk['Customer'],'Destination':trk['Country'],'Sending warehouse':trk['Sending warehouse'],'Cargo':trk['DG / Non-DG'],'Pallets':num(trk['Pallets']),'TT (days)':num(trk['TT (days)']),'Value (USD)':num(trk['Shipment value (USD)']),'Pickup date':pd.to_datetime(trk['Pickup date (= doc close)']),'Customer WH closes':pd.to_datetime(trk['Binding WH closure start']),'Forwarder (rule)':trk['Assigned forwarder (rule)'],'Forwarder (system)':trk['Current forwarder (in system)'],'Status':trk['Planning status'],'Risk':trk['Risk indicator']}).sort_values(['Pickup date','Order'])
-sheet_table(Lg,ld,[15,10,32,14,13,9,8,7,12,11,12,10,12,28,8],datecols=('Pickup date','Customer WH closes'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4)
+ld=pd.DataFrame({'Line':trk['Line ID'],'Order':trk['Order #'],'Customer':trk['Customer'],'Destination':trk['Country'],'Sending warehouse':trk['Sending warehouse'],'Cargo':trk['DG / Non-DG'],'P/N':trk['Part number'],'Product':trk['Product (sub-group)'],'Pallets':num(trk['Pallets']),'TT (days)':num(trk['TT (days)']),'Value (USD)':num(trk['Shipment value (USD)']),'Pickup date':pd.to_datetime(trk['Pickup date (= doc close)']),'Customer WH closes':pd.to_datetime(trk['Binding WH closure start']),'Forwarder (rule)':trk['Assigned forwarder (rule)'],'Forwarder (system)':trk['Current forwarder (in system)'],'Status':trk['Planning status'],'Risk':trk['Risk indicator']}).sort_values(['Pickup date','Order'])
+sheet_table(Lg,ld,[15,10,32,14,13,9,18,28,8,7,12,11,12,10,12,28,8],datecols=('Pickup date','Customer WH closes'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4)
 for ws in out.worksheets:
     ws.page_setup.orientation='landscape'; ws.page_setup.fitToWidth=1; ws.page_setup.fitToHeight=0
     ws.sheet_properties.pageSetUpPr=openpyxl.worksheet.properties.PageSetupProperties(fitToPage=True)

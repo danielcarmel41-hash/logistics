@@ -20,7 +20,22 @@ for r in T.iter_rows(min_row=6,max_row=805,max_col=len(hdr),values_only=True):
     if r[ix['Line ID']] in (None,''): continue
     g=lambda h: r[ix[h]]
     rs=g('Risk reasons') or ''
-    lines.append(dict(id=g('Line ID'),order=g('Order #'),customer=g('Customer'),address=g('Delivery address'),country=g('Country'),whs=g('Sending warehouse'),family=g('Family type'),cargo=g('DG / Non-DG'),mode=g('Mode'),pallets=num(g('Pallets')),palSrc=g('Pallet source'),tt=num(g('TT (days)')),value=num(g('Shipment value (USD)')),docClose=iso(g('Doc close date')),closeFrom=iso(g('Binding WH closure start')),reopen=iso(g('Binding WH closure end')),arrival=iso(g('Arrival if shipped at doc close')),week=iso(g('Pickup week (Mon)')),fwd=g('Assigned forwarder (rule)'),curFwd=g('Current forwarder (in system)'),fwdCheck=g('Forwarder check'),share=num(g('Truck allocation (share)')),status=g('Planning status'),risk=g('Risk indicator'),issue=shorts(rs),latestFit=iso(g('Latest pickup that meets WH closure')),action=' | '.join(ACTION[k] for k in ACTION if k in shorts(rs))))
+    lines.append(dict(id=g('Line ID'),order=g('Order #'),customer=g('Customer'),address=g('Delivery address'),pn=g('Part number'),pnDesc=g('Product (sub-group)'),country=g('Country'),whs=g('Sending warehouse'),family=g('Family type'),cargo=g('DG / Non-DG'),mode=g('Mode'),pallets=num(g('Pallets')),palSrc=g('Pallet source'),tt=num(g('TT (days)')),value=num(g('Shipment value (USD)')),docClose=iso(g('Doc close date')),closeFrom=iso(g('Binding WH closure start')),reopen=iso(g('Binding WH closure end')),arrival=iso(g('Arrival if shipped at doc close')),week=iso(g('Pickup week (Mon)')),fwd=g('Assigned forwarder (rule)'),curFwd=g('Current forwarder (in system)'),fwdCheck=g('Forwarder check'),share=num(g('Truck allocation (share)')),status=g('Planning status'),risk=g('Risk indicator'),issue=shorts(rs),latestFit=iso(g('Latest pickup that meets WH closure')),action=' | '.join(ACTION[k] for k in ACTION if k in shorts(rs))))
+def nk(d,w,c,cu,a,cg,f): return (d or '',w,c,str(cu)[:30],' '.join(str(a).split())[:30],cg,f)
+from collections import defaultdict
+grp=defaultdict(lambda:{'orders':[],'lines':[],'pn':[],'desc':{}})
+for l in lines:
+    g_=grp[nk(l['docClose'],l['whs'],l['country'],l['customer'],l['address'],l['cargo'],l['fwd'])]
+    for k_,v_ in (('orders',l['order']),('lines',l['id']),('pn',l['pn'])):
+        if v_ and v_ not in g_[k_]: g_[k_].append(v_)
+    if l['pn']: g_['desc'][l['pn']]=l['pnDesc']
+for s_ in stops:
+    g_=grp.get(nk(s_['pickup'],s_['whs'],s_['country'],s_['customer'],s_['address'],s_['cargo'],s_['fwd']),None)
+    s_['orders']=', '.join(map(str,g_['orders'])) if g_ else ''
+    s_['lineIds']=', '.join(g_['lines']) if g_ else ''
+    s_['pn']=', '.join(g_['pn']) if g_ else ''
+    s_['pnDesc']='; '.join(f"{k}: {v}" for k,v in g_['desc'].items()) if g_ else ''
+    s_['daysClose']=(dt.date.fromisoformat(s_['closeFrom'])-dt.date.fromisoformat(s_['pickup'])).days if s_['closeFrom'] and s_['pickup'] else None
 meta=dict(generated=dt.date.today().isoformat(),reportDate=iso(wb['Assumptions & Settings']['B5'].value),capStd=wb['Assumptions & Settings']['B7'].value,capDG=wb['Assumptions & Settings']['B8'].value)
 data=json.dumps(dict(meta=meta,stops=stops,lines=lines),ensure_ascii=False,separators=(',',':'))
 html=open('scripts/html_template.html',encoding='utf8').read().replace('/*DATA*/null',data)
