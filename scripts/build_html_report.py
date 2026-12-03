@@ -36,6 +36,11 @@ for s_ in stops:
     s_['pn']=', '.join(g_['pn']) if g_ else ''
     s_['pnDesc']='; '.join(f"{k}: {v}" for k,v in g_['desc'].items()) if g_ else ''
     s_['daysClose']=(dt.date.fromisoformat(s_['closeFrom'])-dt.date.fromisoformat(s_['pickup'])).days if s_['closeFrom'] and s_['pickup'] else None
+sk={nk(s_['pickup'],s_['whs'],s_['country'],s_['customer'],s_['address'],s_['cargo'],s_['fwd']):s_ for s_ in stops}
+for l in lines:
+    s_=sk.get(nk(l['docClose'],l['whs'],l['country'],l['customer'],l['address'],l['cargo'],l['fwd']))
+    l['stopTrucks']=s_['trucks'] if s_ else None
+    l['stopPallets']=s_['pallets'] if s_ else None
 meta=dict(generated=dt.date.today().isoformat(),reportDate=iso(wb['Assumptions & Settings']['B5'].value),capStd=wb['Assumptions & Settings']['B7'].value,capDG=wb['Assumptions & Settings']['B8'].value)
 data=json.dumps(dict(meta=meta,stops=stops,lines=lines),ensure_ascii=False,separators=(',',':'))
 html=open('scripts/html_template.html',encoding='utf8').read().replace('/*DATA*/null',data)
