@@ -92,7 +92,7 @@ rows=[('SECTION','What this report is'),
 ('By order / Shipment lines','Same data per order and per order line. Exceptions lists only the lines that need action, with what to do.'),
 ('SECTION','How trucks are counted'),
 ('Rule','Each stop leaves on its own truck(s), because the orders cannot be consolidated: trucks = pallets / capacity, rounded UP. Capacity is 33 pallets; DG / CSS Battery 9 pallets. DG and Non-DG never share a truck.'),
-('Forwarder','MNT: all UK shipments and all CSS Batteries. DBS: everything else. Lines whose forwarder in the system differs from this rule are flagged.'),
+('Forwarder','MNT: all UK shipments, all CSS Batteries, and other batteries shipped to NL, DE, PL or UK. DBS: everything else. Lines whose forwarder in the system differs from this rule are flagged.'),
 ('SECTION','How dates and risk work'),
 ('Pickup date','Equals the shipping-document close date. It cannot be brought forward. Weekend / holiday dates move to the previous working day.'),
 ('Customer closure','Arrival = pickup date + transit time (working days). If arrival lands inside the customer warehouse closure, the stop is RED "TT not synced" and Exceptions shows the latest pickup date that would still fit.'),
@@ -102,7 +102,7 @@ rows=[('SECTION','What this report is'),
 ('Wrong forwarder',f'{wrong} lines already assigned to a forwarder that conflicts with the rule - correct in the system.'),
 ('Missing data',f'{miss_pal} line without pallets, {noval} lines without value, {noclose} lines for customers with no closure dates. These are listed in Exceptions and were not estimated.'),
 ('Not included','UPS courier lines (not part of the truck plan). Sea / air shipments are listed but need no truck.'),
-('Assumptions','DG = family type "Battery". Transit times are working days. Pallets come from the Backlog file; 17 lines without a Backlog match use quantity / units per pallet from SE REP. Holidays 25-26 Dec and 1 Jan.')]
+('Assumptions','DG = CSS Battery products (Product Sub-Group "OEM CSS BATTERY"); other batteries are ordinary cargo. Transit times are working days. Pallets come from the Backlog file; 17 lines without a Backlog match use quantity / units per pallet from SE REP. Holidays 25-26 Dec and 1 Jan.')]
 r=4
 for k,v in rows:
     if k=='SECTION':

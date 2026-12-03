@@ -92,7 +92,7 @@ def sect(ws,row,text,span=3):
     ws.cell(row=row,column=1,value=text).font=f(10,True,WHITE)
 sect(S,3,'1. Parameters')
 params=[
- (4,'Report date override (leave blank = today)',None,'Optional. Enter a date to run the plan "as of" another day.','d',None),
+ (4,'Report date override (clear = use today)',dt.datetime(2026,11,30),'Set to 30-Nov-2026, the date the plan was last reviewed (the source data is a 25/26-Nov snapshot). Clear the cell to run the plan against today\'s date.','d',None),
  (5,'Report date used by the workbook','=IF(B4="",TODAY(),INT(B4))','Formula. Drives overdue / approaching flags.','d','ReportDate'),
  (6,'Quarter end',dt.datetime(2026,12,31),'Quarter-end shipping cut-off.','d','QEnd'),
  (7,'Truck capacity - standard (pallets / truck)',33,'GIVEN BY USER: 33 pallets per truck.','n','CapStd'),
@@ -103,7 +103,7 @@ params=[
  (12,'Long TT: TT as % of remaining delivery window',0.5,'ASSUMPTION: flag when TT uses at least this share of the days left before the customer closes.','p','LongTTPct'),
  (13,'Tight buffer before customer WH closure (days)',2,'ASSUMPTION: arrival within this many days of closure = tight.','n','TightBuf'),
  (14,'MNT dedicated truck per customer + delivery address? (Yes / No)','Yes','CONFIRMED BY USER: MNT runs direct trucks per customer and per delivery address. DBS trucks stay pooled per country / day / DG.','t','MNTperCust'),
- (15,'Batteries to OTHER countries also to MNT? (Yes / No)','Yes','CONFIRMED BY USER: all CSS Batteries go with MNT, whatever the country. Set to No to limit MNT batteries to the country list below.','t','BattOtherMNT'),
+ (15,'CSS Battery to OTHER countries also to MNT? (Yes / No)','Yes','CONFIRMED BY USER: all CSS Batteries go with MNT, whatever the country. Any other battery (Family Type Battery) goes with MNT when the destination is in the battery-country list below.','t','BattOtherMNT'),
  (17,'Truck count mode (Partial / Whole)','Whole','CONFIRMED BY USER: orders that cannot be consolidated each leave on their own truck. Whole = ROUNDUP to a full truck per load. Partial = pallets / capacity (utilisation view only).','t','TruckMode'),
  (18,'DBS direct truck per customer + delivery address? (Yes / No)','Yes','CONFIRMED BY USER: if orders cannot be consolidated, every row (customer + address + pickup day + warehouse + DG + forwarder) gets its own truck(s). Set No to pool DBS loads per warehouse + country + day + DG.','t','DBSperCust'),
  (16,'First week shown in forecast (a Monday)',dt.datetime(2026,11,16),'Forecast shows 12 weeks from this Monday.','d','FcstStart'),
@@ -122,12 +122,12 @@ dv=DataValidation(type='list',formula1='"Yes,No"',allow_blank=False); S.add_data
 dv=DataValidation(type='list',formula1='"Partial,Whole"',allow_blank=False); S.add_data_validation(dv); dv.add('B17')
 
 sect(S,19,'2. Rule lists (editable)',9)
-heads={'A':'MNT battery countries','C':'MNT - ALL shipments countries','E':'DG product families (Family Type)','G':'Holidays (no pickup / delivery)'}
+heads={'A':'MNT battery countries','C':'MNT - ALL shipments countries','E':'DG / CSS products (text in Product Sub-Group)','G':'Holidays (no pickup / delivery)'}
 for col,t in heads.items(): hdr(S,f'{col}20',t)
 for col in 'BDFH': S[f'{col}20'].fill=fill(BLUE)
 for i,cn in enumerate(['Netherlands','Germany','Poland','United Kingdom']): S[f'A{21+i}']=cn
 S['C21']='United Kingdom'
-S['E21']='Battery'
+S['E21']='CSS BATTERY'
 for i,d in enumerate([dt.datetime(2026,12,25),dt.datetime(2026,12,26),dt.datetime(2027,1,1)]):
     S[f'G{21+i}']=d; S[f'G{21+i}'].number_format='mm-dd-yy'
 for col,n in (('A',6),('C',4),('E',5),('G',10)):
@@ -135,8 +135,8 @@ for col,n in (('A',6),('C',4),('E',5),('G',10)):
         c=S[f'{col}{21+i}']; c.fill=INPUT_FILL; c.font=INPUT_FONT; c.border=BOX
 name('MNTBatt',f"{SN}$A$21:$A$26"); name('MNTAll',f"{SN}$C$21:$C$24")
 name('DGFam',f"{SN}$E$21:$E$25"); name('Holidays',f"{SN}$G$21:$G$30")
-S['A32']='Rule applied: MNT = all UK shipments + all DG (CSS Battery) shipments (B15 = Yes; if No, only to the countries in the first list). DBS = everything else.'; S['A32'].font=f(9,c=GRAY)
-S['A33']='DG assumption: the source files have no DG flag, so Family Type = "Battery" (CSS Battery) is treated as DG; every other family is Non-DG.'; S['A33'].font=f(9,c=GRAY)
+S['A32']='Rule applied: MNT = all UK shipments + all CSS Battery shipments (B15 = Yes) + any other battery shipped to a country in the first list (NL, DE, PL, UK). DBS = everything else.'; S['A32'].font=f(9,c=GRAY)
+S['A33']='DG assumption: the source files have no DG flag, so only CSS Battery products (Product Sub-Group contains "CSS BATTERY", i.e. OEM CSS BATTERY 107 / 197 kWh) are DG (9 pallets per truck, MNT). Home Battery 48V, RSS / Nexis and SE Battery are ordinary cargo; edit the list to change this.'; S['A33'].font=f(9,c=GRAY)
 
 sect(S,35,'3. Destination countries and dedicated-truck TT (MNT)',9)
 hdr(S,'A36','Country'); hdr(S,'B36','TT dedicated (days)'); hdr(S,'C36','Source / comment'); hdr(S,'I36','Dropdown list')
@@ -178,7 +178,7 @@ sect(S,114,'5. Notes and interpretations to confirm',9)
 notes=[
  'Source model: SE REP (REP_364) is the master list - one row per order line. Pallets come from Backlog_NL column BZ "# of Pallets per line - roundup", joined on SE Order# + Line#. Lines not found there take pallets = ROUNDUP(quantity / units per pallet) from SE REP itself (same logic as BZ; column BN shows the source). Lines with neither remain without pallets and are flagged red.',
  'Pallets are the sum of per-line round-ups (as instructed). Because every line is rounded up on its own, pallet and truck totals can be higher than the physical count.',
- 'Forwarder rule (confirmed): all UK -> MNT, all CSS Battery (DG) -> MNT in every country, everything else -> DBS. MNT trucks are direct, one per customer + delivery address; DBS trucks are pooled per country / day / DG.',
+ 'Forwarder rule (confirmed): all UK -> MNT, all CSS Battery -> MNT in every country, other batteries -> MNT when shipped to NL, DE, PL or UK, everything else -> DBS. MNT trucks are direct, one per customer + delivery address; DBS trucks are pooled per country / day / DG.',
  'Planning date: Scheduled Ship Date (col F of SE REP) is the shipping-document close date. Its 00:59:59 time stamps are end-of-previous-day (they match the Backlog "Date" column), so the workbook uses date minus 1 hour. Weekend / holiday dates move back to the previous working day.',
  'Pickup cannot be brought forward: pickup date = document close date. When pickup + TT lands inside a customer warehouse closure, the line is flagged RED ("TT not synced") and the workbook shows the latest pickup that would still meet the closure, so the team can ask for the document close date to be changed.',
  'Customer closures come from "Close WH - Christmas 2026" (sheet Summary 2026). Customers can have several windows; the workbook checks every window, so a customer that reopens between two closures is handled. "Final WH close in Q" = start of the latest window that begins on/before quarter end.',
@@ -268,8 +268,8 @@ add('F','Mode',7,None,'=IF([AF]=0,"",'+R('Mode Of Transport')+'&"")')
 add('G','Pallets',8,'0','=IF([AF]=0,"",IF([AI]>0,INDEX(BL_Pal,[AI]),IFERROR(ROUNDUP('+R('Quantity')+'/VALUE('+R('Qty of pallet on Sea pallet')+'),0),"")))')
 add('H','Shipment value (USD)',14,'#,##0','=IF([AF]=0,"",IF(ISNUMBER('+R('Total Amount after Discount in USD')+'),'+R('Total Amount after Discount in USD')+',""))')
 add('I','Doc close date',12,'mm-dd-yy','=IF([AF]=0,"",IF(ISNUMBER('+R('Scheduled Ship Date')+'),WORKDAY(INT('+R('Scheduled Ship Date')+'-1/24)+1,-1,Holidays),""))')
-add('J','DG / Non-DG',9,None,'=IF([AF]=0,"",IF(AND([E]<>"",COUNTIF(DGFam,[E])>0),"DG","Non-DG"))')
-add('K','Assigned forwarder (rule)',11,None,'=IF([AF]=0,"",IF(AND([D]<>"",COUNTIF(MNTAll,[D])>0),"MNT",IF([J]="DG",IF(OR(AND([D]<>"",COUNTIF(MNTBatt,[D])>0),BattOtherMNT="Yes"),"MNT","DBS"),"DBS")))')
+add('J','DG / Non-DG',9,None,'=IF([AF]=0,"",IF(SUMPRODUCT((DGFam<>"")*ISNUMBER(SEARCH(DGFam,[BS])))>0,"DG","Non-DG"))')
+add('K','Assigned forwarder (rule)',11,None,'=IF([AF]=0,"",IF(AND([D]<>"",COUNTIF(MNTAll,[D])>0),"MNT",IF([J]="DG",IF(OR(AND([D]<>"",COUNTIF(MNTBatt,[D])>0),BattOtherMNT="Yes"),"MNT","DBS"),IF(AND([E]="Battery",[D]<>"",COUNTIF(MNTBatt,[D])>0),"MNT","DBS"))))')
 add('L','Current forwarder (in system)',12,None,'=IF([AF]=0,"",IF(AND('+R('FWD Name')+'<>"DEFAULT",'+R('FWD Name')+'<>""),SUBSTITUTE(UPPER('+R('FWD Name')+'),"DBSCHENKER","DBS"),IF([AI]>0,IF(AND(INDEX(BL_Fwd,[AI])<>"DEFAULT",INDEX(BL_Fwd,[AI])<>""),SUBSTITUTE(UPPER(INDEX(BL_Fwd,[AI])&""),"DBSCHENKER","DBS"),"Unassigned"),"Unassigned")))')
 add('M','Forwarder check',17,None,'=IF([AF]=0,"",IF([L]="Unassigned","Not yet assigned",IF([L]=[K],"OK",IF(OR([L]="DBS",[L]="MNT"),"WRONG FORWARDER","Non-standard forwarder"))))')
 add('N','TT (days)',7,'0','=IF([AF]=0,"",IF([K]="MNT",IFERROR(1/(1/INDEX(TTDays,MATCH([D],TTCountry,0))),""),IF([AI]=0,"",IFERROR(1/(1/VALUE(INDEX(BL_TT,[AI]))),""))))')
