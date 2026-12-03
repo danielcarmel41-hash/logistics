@@ -47,7 +47,7 @@ for l in lines:
 for _k,_ls in _by.items():
     _lead=sorted(_ls,key=lambda l:(-(l['pallets'] or 0),str(l['id'])))[0]
     for l in _ls:
-        l['trk']=l['stopTrucks'] if l is _lead else '↳ '+str(_lead['id'])
+        l['trk']=l['stopTrucks']
 meta=dict(generated=dt.date.today().isoformat(),reportDate=iso(wb['Assumptions & Settings']['B5'].value),capStd=wb['Assumptions & Settings']['B7'].value,capDG=wb['Assumptions & Settings']['B8'].value)
 data=json.dumps(dict(meta=meta,stops=stops,lines=lines),ensure_ascii=False,separators=(',',':'))
 html=open('scripts/html_template.html',encoding='utf8').read().replace('/*DATA*/null',data)

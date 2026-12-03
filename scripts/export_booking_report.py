@@ -88,7 +88,7 @@ rows=[('SECTION','What this report is'),
 ('Risk',f'{int(tot["Red"])} stops RED, {int(tot["Orange"])} ORANGE, {int(tot["Green"])} GREEN.'),
 ('SECTION','How to read it'),
 ('Weekly overview','One row per week: stops, pallets, value and trucks (DBS / MNT, DG / Non-DG), plus how many stops are red / orange / green. The chart shows trucks per week.'),
-('Booking plan','The working list. One row per order line (order, line, P/N). "Trucks" is the number of trucks for the delivery stop (pickup date + sending warehouse + customer + delivery address + cargo type + forwarder), shown on the stop\'s largest line; the other lines of that stop show "↳" and the line they are loaded with. "Booking plan by stop" shows the same lines grouped per truck.'),
+('Booking plan','The working list. One row per order line (order, line, P/N). "Trucks" is the whole number of trucks of the delivery stop the line travels on (pickup date + sending warehouse + customer + delivery address + cargo type + forwarder); lines of the same stop share those trucks, so the column is not a sum. "Booking plan by stop" gives the truck totals.'),
 ('By order / Shipment lines','Same data per order and per order line. Exceptions lists only the lines that need action, with what to do.'),
 ('SECTION','How trucks are counted'),
 ('Rule','Each stop leaves on its own truck(s), because the orders cannot be consolidated: trucks = pallets / capacity, rounded UP. Capacity is 33 pallets; DG / CSS Battery 9 pallets. DG and Non-DG never share a truck.'),
@@ -162,10 +162,10 @@ bl=pd.DataFrame({'Week start':pd.to_datetime(tl['Pickup week (Mon)']),'PU week #
 _lead=bl.assign(_k=tl['_k']).sort_values(['Pallets','Line'],ascending=[False,True]).groupby('_k').head(1)
 _leadmap=dict(zip(bl.assign(_k=tl['_k']).loc[_lead.index,'_k'],bl.loc[_lead.index,'Line']))
 _kk=tl['_k'].reindex(bl.index)
-bl['Trucks']=[ (int(t) if t==t else None) if _leadmap.get(k)==ln else '↳ '+str(_leadmap.get(k,'')) for k,ln,t in zip(_kk,bl['Line'],bl['Stop trucks'])]
+bl['Trucks']=[int(t) if t==t else None for t in bl['Stop trucks']]
 bl=bl.drop(columns=['Stop trucks'])
 bl=bl[[c for c in bl.columns if c not in ('Trucks','Risk','Issue')]+['Trucks','Risk','Issue']]
-PL=out.create_sheet('Booking plan'); title(PL,'Booking plan - one row per order line','Each order line on its own row. "Trucks" = whole trucks of the delivery stop (same customer, address, day, warehouse, cargo, forwarder), shown on the stop\'s largest line; the other lines of the stop show "↳" and the line they are loaded with.')
+PL=out.create_sheet('Booking plan'); title(PL,'Booking plan - one row per order line','Each order line on its own row. "Trucks" = whole trucks of the delivery stop the line travels on (same customer, address, day, warehouse, cargo, forwarder). Lines of the same stop share those trucks, so do not add the column up - use Booking plan by stop for totals.')
 sheet_table(PL,bl,[11,8,11,13,14,32,46,10,15,18,28,9,9,8,7,12,12,10,11,16,8,40],datecols=('Week start','Pickup date','Customer WH closes','Arrival'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4,boldcols=('Trucks',))
 PL.freeze_panes='G5'
 out.move_sheet('Booking plan',offset=-1)
