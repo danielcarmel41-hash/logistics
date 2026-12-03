@@ -187,7 +187,7 @@ const chip=r=>r?`<span class="chip ${r}">${r}</span>`:'';
 const dt=v=>fmtD(v);
 const issueTxt=v=>(v||[]).join('; ');
 const colsPlan=[['week','PU week',fmtW],['pickup','Pickup date',dt],['whs','Sending whs'],['country','Destination'],['customer','Customer'],['address','Delivery address'],['orders','Order(s)'],['lineIds','Line(s)'],['pn','P/N'],['cargo','Cargo'],['fwd','Fwd',v=>`<span class="fw fw-${v}">${v}</span>`,'raw'],['pallets','Pallets','n',0],['tt','TT','n',0],['value','Value USD','n',0],['closeFrom','WH closes',dt],['daysClose','Days PU to closure','n',0],['arrival','Arrival',dt],['trucks','Trucks','n',0,'big'],['risk','Risk',chip,'raw'],['issueT','Issue']];
-const colsPlanLine=[['week','PU week',fmtW],['docClose','Pickup date',dt],['whs','Sending whs'],['country','Destination'],['customer','Customer'],['address','Delivery address'],['order','Order'],['id','Line'],['pn','P/N'],['cargo','Cargo'],['fwd','Fwd',v=>`<span class="fw fw-${v}">${v}</span>`,'raw'],['pallets','Pallets','n',0],['tt','TT','n',0],['value','Value USD','n',0],['closeFrom','WH closes',dt],['daysClose','Days PU to closure','n',0],['arrival','Arrival',dt],['trk','Trucks','n',0,'big'],['risk','Risk',chip,'raw'],['issueT','Issue']];
+const colsPlanLine=[['week','PU week',fmtW],['docClose','Pickup date',dt],['whs','Sending whs'],['country','Destination'],['customer','Customer'],['address','Delivery address'],['order','Order'],['id','Line'],['pn','P/N'],['cargo','Cargo'],['fwd','Fwd',v=>`<span class="fw fw-${v}">${v}</span>`,'raw'],['pallets','Pallets','n',0],['tt','TT','n',0],['value','Value USD','n',0],['closeFrom','WH closes',dt],['daysClose','Days PU to closure','n',0],['arrival','Arrival',dt],['truckNo','Truck no.',null,null,'big'],['risk','Risk',chip,'raw'],['issueT','Issue']];
 const colsLines=[['id','Line'],['order','Order'],['customer','Customer'],['country','Destination'],['whs','Sending whs'],['cargo','Cargo'],['pn','P/N'],['pallets','Pallets','n',0],['tt','TT','n',0],['value','Value USD','n',0],['docClose','Pickup date',dt],['closeFrom','WH closes',dt],['fwd','Fwd (rule)'],['curFwd','Fwd (system)'],['status','Status'],['risk','Risk',chip,'raw']];
 const colsIss=[['order','Order'],['id','Line'],['customer','Customer'],['country','Destination'],['docClose','Pickup date',dt],['closeFrom','WH closes',dt],['latestFit','Latest pickup that fits',dt],['pn','P/N'],['pallets','Pallets','n',0],['issueT','Issue'],['action','What to do']];
 function table(id,cols,rows,wkBreak){
@@ -198,7 +198,7 @@ function table(id,cols,rows,wkBreak){
   const body=rows.map(r=>{const wk=wkBreak&&prev!==null&&r.week!==prev;prev=r.week;
     return `<tr class="${wk?'wk':''}">`+cols.map(c=>{const v=r[c[0]];let out;
       if(c[2]==='n')out=fmtN(v,c[3]);else if(typeof c[2]==='function')out=c[3]==='raw'?c[2](v):esc(c[2](v));else out=esc(v);
-      return `<td class="${c[2]==='n'?'num':''} ${c[4]||''}" title="${['issueT','action','address','customer','lineIds','orders'].includes(c[0])?esc(v):c[0]==='pn'?esc(r.pnDesc||r.pn||''):''}">${out}</td>`}).join('')+'</tr>'}).join('');
+      return `<td class="${c[2]==='n'?'num':''} ${c[4]||''}" title="${['issueT','action','address','customer','lineIds','orders'].includes(c[0])?esc(v):c[0]==='pn'?esc(r.pnDesc||r.pn||''):c[0]==='truckNo'&&r.stopTrucks!=null?esc('Truck '+r.truckNo+' of '+r.stopTrucks+' for this stop'):''}">${out}</td>`}).join('')+'</tr>'}).join('');
   return `<div class="wrap"><table id="${id}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`}
 function bindSort(id,cols){const t=document.getElementById(id);if(!t)return;t.querySelector('thead').onclick=e=>{const th=e.target.closest('th');if(!th)return;const k=cols[th.dataset.i][0];const c=sortSt[id];sortSt[id]=[k,c&&c[0]===k?-c[1]:1];render()}}
 const HOSTED=false;
@@ -229,6 +229,7 @@ function xlsx(cols,rows,name,title){
   rows.forEach((r,i)=>{sd+=`<row r="${i+2}">`+cols.map((c,j)=>{const ref=colL(j)+(i+2),v=r[c[0]];if(v==null||v==='')return '';
     if(c[2]==='n'&&typeof v==='number')return `<c r="${ref}" t="n"><v>${v}</v></c>`;
     if(isDateCol(c))return `<c r="${ref}" s="1"><v>${serial(v)}</v></c>`;
+    if(c[0]==='truckNo'&&/^\d+$/.test(String(v)))return `<c r="${ref}" t="n"><v>${v}</v></c>`;
     return `<c r="${ref}" t="inlineStr"><is><t>${xe(cellVal(c,r))}</t></is></c>`}).join('')+'</row>'});
   const widths=cols.map(c=>{let m=String(c[1]).length;rows.slice(0,200).forEach(r=>{m=Math.max(m,String(cellVal(c,r)).length)});return Math.min(48,Math.max(9,m+2))});
   const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -316,7 +317,7 @@ function render(){
     if(PV==='stop'){cur=['t_plan',colsPlan,fs,'booking_plan_by_stop.csv'];h=`<div class="bar"><span>${seg} ${fmtN(fs.length)} delivery stops · lines of the same customer, address, day, warehouse, cargo and forwarder grouped on one truck</span>${expBtns()}</div>`+table('t_plan',colsPlan,fs,!sortSt.t_plan)}
     else{const rows=[...fl].sort((a,b)=>(a.docClose||'').localeCompare(b.docClose||'')||String(a.whs).localeCompare(String(b.whs))||String(a.country).localeCompare(String(b.country))||String(a.customer).localeCompare(String(b.customer))||String(a.order).localeCompare(String(b.order))||String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
       rows.forEach(r=>{r.issueT=issueTxt(r.issue);r.daysClose=(r.closeFrom&&r.docClose)?Math.round((new Date(r.closeFrom)-new Date(r.docClose))/864e5):null});
-      cur=['t_planl',colsPlanLine,rows,'booking_plan_by_line.csv'];h=`<div class="bar"><span>${seg} ${fmtN(rows.length)} order lines in ${fmtN(fs.length)} stops · "Trucks" = whole trucks of the stop the line travels on · lines of the same stop share those trucks, so the column is not a sum</span>${expBtns()}</div>`+table('t_planl',colsPlanLine,rows,!sortSt.t_planl)}}
+      cur=['t_planl',colsPlanLine,rows,'booking_plan_by_line.csv'];h=`<div class="bar"><span>${seg} ${fmtN(rows.length)} order lines in ${fmtN(fs.length)} stops · "Truck no." = which truck of the stop the line is loaded on (1, 2 ...; a range when the line fills several trucks) · the stop's truck total is in the By stop view</span>${expBtns()}</div>`+table('t_planl',colsPlanLine,rows,!sortSt.t_planl)}}
   else if(TAB==='orders'){
     const g={};fl.forEach(l=>{const k=l.order+'|'+l.docClose+'|'+l.cargo;const o=g[k]||(g[k]={order:l.order,customer:l.customer,country:l.country,fwd:l.fwd,cargo:l.cargo,docClose:l.docClose,lines:0,pallets:0,value:0,share:0,risk:'Green'});
       o.lines++;o.pallets+=l.pallets||0;o.value+=l.value||0;o.share+=l.share||0;const rk={Red:3,Orange:2,Green:1};if((rk[l.risk]||0)>rk[o.risk])o.risk=l.risk});

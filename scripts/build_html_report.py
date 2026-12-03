@@ -45,9 +45,11 @@ _by=defaultdict(list)
 for l in lines:
     if l['stopTrucks'] is not None: _by[nk(l['docClose'],l['whs'],l['country'],l['customer'],l['address'],l['cargo'],l['fwd'])].append(l)
 for _k,_ls in _by.items():
-    _lead=sorted(_ls,key=lambda l:(-(l['pallets'] or 0),str(l['id'])))[0]
-    for l in _ls:
-        l['trk']=l['stopTrucks']
+    cum=0
+    for l in sorted(_ls,key=lambda l:(-(l['pallets'] or 0),str(l['id']))):
+        p_=l['pallets'] or 0; cap=9 if l['cargo']=='DG' else 33
+        if p_<=0 or not l['stopTrucks']: l['truckNo']=''; continue
+        a=int(cum//cap)+1; b=int(-(-(cum+p_)//cap)); l['truckNo']=str(a) if a==b else f"{a}\u2013{b}"; cum+=p_
 meta=dict(generated=dt.date.today().isoformat(),reportDate=iso(wb['Assumptions & Settings']['B5'].value),capStd=wb['Assumptions & Settings']['B7'].value,capDG=wb['Assumptions & Settings']['B8'].value)
 data=json.dumps(dict(meta=meta,stops=stops,lines=lines),ensure_ascii=False,separators=(',',':'))
 html=open('scripts/html_template.html',encoding='utf8').read().replace('/*DATA*/null',data)

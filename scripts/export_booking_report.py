@@ -88,7 +88,7 @@ rows=[('SECTION','What this report is'),
 ('Risk',f'{int(tot["Red"])} stops RED, {int(tot["Orange"])} ORANGE, {int(tot["Green"])} GREEN.'),
 ('SECTION','How to read it'),
 ('Weekly overview','One row per week: stops, pallets, value and trucks (DBS / MNT, DG / Non-DG), plus how many stops are red / orange / green. The chart shows trucks per week.'),
-('Booking plan','The working list. One row per order line (order, line, P/N). "Trucks" is the whole number of trucks of the delivery stop the line travels on (pickup date + sending warehouse + customer + delivery address + cargo type + forwarder); lines of the same stop share those trucks, so the column is not a sum. "Booking plan by stop" gives the truck totals.'),
+('Booking plan','The working list. One row per order line (order, line, P/N). "Truck no." shows which truck of the delivery stop (pickup date + sending warehouse + customer + delivery address + cargo type + forwarder) the line is loaded on: 1, 2 ..., or a range when the line fills several trucks. "Booking plan by stop" gives the truck totals.'),
 ('By order / Shipment lines','Same data per order and per order line. Exceptions lists only the lines that need action, with what to do.'),
 ('SECTION','How trucks are counted'),
 ('Rule','Each stop leaves on its own truck(s), because the orders cannot be consolidated: trucks = pallets / capacity, rounded UP. Capacity is 33 pallets; DG / CSS Battery 9 pallets. DG and Non-DG never share a truck.'),
@@ -159,14 +159,19 @@ trk['_trucks']=trk['_k'].map(dict(zip(plan['_k'],plan['Trucks to book'])))
 tl=trk[trk['Pickup date (= doc close)'].notna()].copy()
 _pu2=pd.to_datetime(tl['Pickup date (= doc close)']); _cl2=pd.to_datetime(tl['Binding WH closure start'])
 bl=pd.DataFrame({'Week start':pd.to_datetime(tl['Pickup week (Mon)']),'PU week #':pd.to_datetime(tl['Pickup week (Mon)']).dt.isocalendar().week.astype(int),'Pickup date':_pu2,'Sending warehouse':tl['Sending warehouse'],'Destination':tl['Country'],'Customer':tl['Customer'],'Delivery address':tl['Delivery address'],'Order':tl['Order #'],'Line':tl['Line ID'],'P/N':tl['Part number'],'Product':tl['Product (sub-group)'],'Cargo':tl['DG / Non-DG'],'Forwarder':tl['Assigned forwarder (rule)'],'Pallets':num(tl['Pallets']),'TT (days)':num(tl['TT (days)']),'Value (USD)':num(tl['Shipment value (USD)']),'Customer WH closes':_cl2,'Days PU to WH closure':(_cl2-_pu2).dt.days,'Arrival':pd.to_datetime(tl['Arrival if shipped at doc close']),'Stop trucks':tl['_trucks'],'Risk':tl['Risk indicator'],'Issue':tl['Issue']}).sort_values(['Pickup date','Sending warehouse','Destination','Customer','Order','Line'],key=lambda s: s.astype(str) if s.name=='Line' else s)
-_lead=bl.assign(_k=tl['_k']).sort_values(['Pallets','Line'],ascending=[False,True]).groupby('_k').head(1)
-_leadmap=dict(zip(bl.assign(_k=tl['_k']).loc[_lead.index,'_k'],bl.loc[_lead.index,'Line']))
-_kk=tl['_k'].reindex(bl.index)
-bl['Trucks']=[int(t) if t==t else None for t in bl['Stop trucks']]
+_tn={}
+_tt=tl.assign(_p=num(tl['Pallets']).fillna(0),_cap=tl['DG / Non-DG'].map(lambda c:9 if c=='DG' else 33))
+for _k,_g in _tt.groupby('_k'):
+    _cum=0
+    for _i,_r in _g.sort_values(['_p','Line ID'],ascending=[False,True]).iterrows():
+        _p=_r['_p']
+        if _p<=0 or pd.isna(_r['_trucks']) or _r['_trucks']<=0: _tn[_i]=None; continue
+        _a=int(_cum//_r['_cap'])+1; _b=int(-(-(_cum+_p)//_r['_cap'])); _tn[_i]=_a if _a==_b else f'{_a}\u2013{_b}'; _cum+=_p
+bl['Truck no.']=[_tn.get(_i) for _i in bl.index]
 bl=bl.drop(columns=['Stop trucks'])
-bl=bl[[c for c in bl.columns if c not in ('Trucks','Risk','Issue')]+['Trucks','Risk','Issue']]
-PL=out.create_sheet('Booking plan'); title(PL,'Booking plan - one row per order line','Each order line on its own row. "Trucks" = whole trucks of the delivery stop the line travels on (same customer, address, day, warehouse, cargo, forwarder). Lines of the same stop share those trucks, so do not add the column up - use Booking plan by stop for totals.')
-sheet_table(PL,bl,[11,8,11,13,14,32,46,10,15,18,28,9,9,8,7,12,12,10,11,16,8,40],datecols=('Week start','Pickup date','Customer WH closes','Arrival'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4,boldcols=('Trucks',))
+bl=bl[[c for c in bl.columns if c not in ('Truck no.','Risk','Issue')]+['Truck no.','Risk','Issue']]
+PL=out.create_sheet('Booking plan'); title(PL,'Booking plan - one row per order line','Each order line on its own row. "Truck no." = which truck of the delivery stop the line is loaded on (1, 2 ...; a range such as 1\u20134 when the line fills several trucks). The stop is the same customer, address, day, warehouse, cargo and forwarder; truck totals are in Booking plan by stop.')
+sheet_table(PL,bl,[11,8,11,13,14,32,46,10,15,18,28,9,9,8,7,12,12,10,11,10,8,40],datecols=('Week start','Pickup date','Customer WH closes','Arrival'),numfmt={'Value (USD)':'#,##0'},riskcol='Risk',r0=4,boldcols=('Truck no.',))
 PL.freeze_panes='G5'
 out.move_sheet('Booking plan',offset=-1)
 # ---------- 4. By order ----------
