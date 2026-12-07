@@ -54,5 +54,7 @@ _rw=wb['SE_REP']; _rh=[c.value for c in _rw[1]]; _ti=_rh.index('Type')
 shipped=sum(1 for r in _rw.iter_rows(min_row=2,values_only=True) if r[_ti]=='Shipped')
 meta=dict(shippedExcluded=shipped,generated=dt.date.today().isoformat(),reportDate=iso(wb['Assumptions & Settings']['B5'].value),capStd=wb['Assumptions & Settings']['B7'].value,capDG=wb['Assumptions & Settings']['B8'].value)
 data=json.dumps(dict(meta=meta,stops=stops,lines=lines),ensure_ascii=False,separators=(',',':'))
-html=open('scripts/html_template.html',encoding='utf8').read().replace('/*DATA*/null',data)
+import sys
+html=open(sys.argv[1] if len(sys.argv)>1 else 'scripts/html_template.html',encoding='utf8').read().replace('/*DATA*/null',data)
+OUT=sys.argv[2] if len(sys.argv)>2 else OUT
 open(OUT,'w',encoding='utf8').write(html); print(OUT,len(stops),len(lines),len(html)//1024,'KB')
