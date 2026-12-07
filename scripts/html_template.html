@@ -29,50 +29,11 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(900px 
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
 .top h1{margin:0;font-size:24px;font-weight:700;letter-spacing:-.3px}.top p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
 .top-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:38px;min-width:340px;color:var(--muted);transition:border-color .15s,box-shadow .15s}
-.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.search input{flex:1;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;min-width:0}
 button{font:500 13px var(--font);cursor:pointer;transition:background .15s,border-color .15s,transform .1s,box-shadow .15s}
 .btn{height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--ink)}
 .btn:hover{border-color:var(--accent);background:var(--raised)}.btn:active{transform:translateY(1px)}
 .btn.primary{background:linear-gradient(135deg,var(--accent),#2467D6);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(59,155,232,.3)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.filters{padding:0;margin-bottom:10px;overflow:visible;background:linear-gradient(180deg,var(--surface),var(--surface2))}
-.fhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;border-bottom:1px solid var(--line)}
-.ftitle{display:flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px}
-.ftitle .fico{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent2)}
-.ftitle small{font-weight:400;color:var(--muted);font-size:11.5px}
-.fcount{display:inline-flex;align-items:center;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:600;background:var(--raised);color:var(--muted);transition:background .15s,color .15s}
-.fcount.on{background:var(--accent-soft);color:var(--accent2)}
-.fhead .tg{height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-size:12px;display:inline-flex;align-items:center;gap:6px}
-.fhead .tg:hover{color:var(--ink);border-color:var(--accent)}.fhead .tg svg{transition:transform .2s}
-.filters.collapsed .fhead{border-bottom-color:transparent}.filters.collapsed .tg svg{transform:rotate(-90deg)}.filters.collapsed .fbody{display:none}
-.fbody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.fgroup{padding:14px 16px 16px;min-width:0}.fgroup+.fgroup{border-left:1px solid var(--line)}
-.fgt{display:flex;align-items:center;gap:7px;margin-bottom:10px;font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--muted)}
-.fgt svg{color:var(--accent2)}
-.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-.ff{display:flex;flex-direction:column;gap:5px;font-size:11.5px;font-weight:500;color:var(--muted);min-width:0}
-.ff input[type=date],.ff input[type=number]{height:36px;width:100%;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--surface2);color:var(--ink);font:inherit;font-size:13px;transition:border-color .15s,box-shadow .15s}
-.ff input:hover{border-color:var(--accent)}
-.ff input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.pfx{position:relative;display:block}.pfx::before{content:"$";position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12.5px;pointer-events:none}.pfx input{padding-left:22px!important}
-.ms{position:relative}
-.msb{width:100%;height:36px;text-align:left;background:var(--surface2);color:var(--ink);border:1px solid var(--line2);border-radius:9px;padding:0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
-.msb:hover{border-color:var(--accent)}.msb .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.msb.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent2);font-weight:600}
-.msp{display:none;position:absolute;z-index:40;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:360px;max-height:330px;overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:0 18px 48px rgba(0,0,0,.45);padding:8px}
-.ms.open .msp{display:block;animation:pop .14s ease-out}
-@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.msp label{flex-direction:row;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);font-weight:400;padding:6px 8px;border-radius:7px;white-space:nowrap;cursor:pointer;letter-spacing:0}
-.msp label:hover{background:var(--raised)}.msp input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
-.msp .acts{display:flex;gap:6px;margin-bottom:6px}.msp .acts button{flex:1;height:28px;border-radius:7px;border:1px solid var(--line2);background:transparent;color:var(--accent2);font-size:11.5px}
-.msp .acts button:hover{background:var(--accent-soft)}
-.msp input[type=search]{width:100%;height:30px;margin-bottom:6px;padding:0 9px;border:1px solid var(--line2);border-radius:8px;background:var(--surface2);color:var(--ink);font:inherit;font-size:12px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;min-height:0}
-.chip-f{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent2);border:1px solid rgba(59,155,232,.28);border-radius:999px;padding:3px 6px 3px 11px;font-size:11.5px;font-weight:500}
-.chip-f button{width:18px;height:18px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:inherit;font-size:12px;line-height:1;padding:0}
-.chip-f button:hover{background:var(--accent);color:#fff}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .kpi{position:relative;display:block;padding:14px 14px 13px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .18s,border-color .18s,box-shadow .18s;overflow:hidden}
 .kpi:hover{transform:translateY(-2px);border-color:var(--line2)}
@@ -122,8 +83,73 @@ td.hm{text-align:right;font-weight:500}
 .bars rect{transition:opacity .15s,filter .15s}.bars rect:hover{filter:brightness(1.18)}
 .seg{transition:stroke-width .15s,opacity .15s;cursor:default}.seg:hover{stroke-width:15}
 .empty{padding:40px;text-align:center;color:var(--muted)}
-@media (max-width:1280px){.fbody{grid-template-columns:repeat(2,minmax(0,1fr))}.fgroup:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
-@media (max-width:700px){.ftitle small{display:none}.fcount,.fhead .tg{white-space:nowrap}.fbody{grid-template-columns:minmax(0,1fr)}.fgroup+.fgroup{border-left:0;border-top:1px solid var(--line)}.frow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* ---- filter section: command bar + grouped filter grid + active-filter footer ---- */
+.filters{padding:0;margin-bottom:16px;border-radius:16px;overflow:visible;background:linear-gradient(180deg,rgba(255,255,255,.035),transparent 55%),var(--surface);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.05)}
+.fbar{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.fttl{display:flex;align-items:center;gap:9px;font-weight:600;font-size:13.5px;white-space:nowrap}
+.fttl .fico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent2)}
+.search{flex:1;min-width:0;max-width:580px;display:flex;align-items:center;gap:9px;height:38px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;background:var(--surface2);color:var(--muted);transition:border-color .15s,box-shadow .15s,background .15s}
+.search:hover{border-color:rgba(59,155,232,.5)}
+.search:focus-within{border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:13px}
+.search input::placeholder{color:var(--muted);opacity:.8}
+.fbar-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.fcount{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--raised);color:var(--muted);white-space:nowrap;transition:background .15s,color .15s}
+.fcount::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
+.fcount.on{background:var(--accent-soft);color:var(--accent2)}.fcount.on::before{opacity:1;box-shadow:0 0 0 3px rgba(59,155,232,.25)}
+.rst,.fbar .tg{height:36px;padding:0 13px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--muted);display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.rst:hover,.fbar .tg:hover{color:var(--ink);border-color:rgba(59,155,232,.6);background:var(--raised)}
+.fbar:has(.fcount.on) .rst{color:var(--accent2);border-color:rgba(59,155,232,.5);background:var(--accent-soft)}
+.fbar .tg svg{transition:transform .2s}
+.filters.collapsed .tg svg{transform:rotate(-90deg)}.filters.collapsed .fbody{display:none}.filters.collapsed .fbar{border-bottom-color:transparent}
+.fbody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fgroup{padding:16px 18px 18px;min-width:0}.fgroup+.fgroup{border-left:1px solid var(--line)}
+.fgroup.g1{--gc:#3B9BE8}.fgroup.g2{--gc:#9A8CFF}.fgroup.g3{--gc:#2DD4BF}
+.fgt{display:flex;align-items:center;gap:9px;margin-bottom:13px;font-size:10.5px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--muted)}
+.fgt i{width:7px;height:7px;border-radius:50%;background:var(--gc);box-shadow:0 0 0 3px rgba(255,255,255,.07)}
+.frow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px}
+.ff{display:flex;flex-direction:column;gap:6px;font-size:11.5px;font-weight:500;color:var(--muted);min-width:0}
+.ff input[type=date],.ff input[type=number]{height:38px;width:100%;padding:0 11px;border:1px solid var(--line2);border-radius:10px;background:var(--surface2);color:var(--ink);font:inherit;font-size:13px;transition:border-color .15s,box-shadow .15s,background .15s}
+.ff input:hover{border-color:rgba(59,155,232,.55)}
+.ff input:focus{outline:0;border-color:var(--accent);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+.pfx{position:relative;display:block}.pfx::before{content:"$";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:12.5px;pointer-events:none}
+.pfx::after{content:"USD";position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.5px;pointer-events:none;opacity:.8}
+.pfx input{padding-left:24px!important;padding-right:38px!important}
+.ms{position:relative}
+.msb{width:100%;height:38px;text-align:left;background:var(--surface2);color:var(--ink);border:1px solid var(--line2);border-radius:10px;padding:0 10px 0 12px;display:flex;align-items:center;gap:8px;font-size:13px;transition:border-color .15s,background .15s,box-shadow .15s}
+.msb:hover{border-color:rgba(59,155,232,.55)}
+.msb:focus-visible{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.msb .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msb svg{flex:none;opacity:.55;transition:transform .15s}
+.ms.open .msb{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.ms.open .msb svg{transform:rotate(180deg)}
+.msb.on{background:var(--accent-soft);border-color:rgba(59,155,232,.55);color:var(--accent2);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.msb .clr{display:none;flex:none;width:18px;height:18px;border-radius:50%;place-items:center;font-size:13px;line-height:1;background:rgba(59,155,232,.22);color:var(--accent2)}
+.msb .clr:hover{background:var(--accent);color:#fff}.msb.on .clr{display:grid}
+.msp{display:none;position:absolute;z-index:40;top:calc(100% + 8px);left:0;min-width:100%;width:max-content;max-width:360px;max-height:340px;overflow:auto;background:var(--surface);border:1px solid var(--line2);border-radius:14px;box-shadow:0 22px 56px rgba(0,0,0,.5);padding:8px}
+.ms.open .msp{display:block;animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.msp label{display:flex;flex-direction:row;align-items:center;gap:10px;font-size:12.5px;color:var(--ink);font-weight:400;padding:7px 9px;border-radius:8px;white-space:nowrap;cursor:pointer;letter-spacing:0;transition:background .1s}
+.msp label:hover{background:var(--raised)}
+.msp label:has(input:checked){background:var(--accent-soft);color:var(--accent2);font-weight:500}
+.msp input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:16px;height:16px;margin:0;border-radius:5px;border:1.5px solid var(--line2);background:var(--surface2);display:grid;place-items:center;cursor:pointer;transition:background .12s,border-color .12s}
+.msp input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+.msp input[type=checkbox]:checked::after{content:"";width:8px;height:4px;border-left:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(-45deg) translate(1px,-1px)}
+.msp .acts{display:flex;gap:6px;margin-bottom:6px}
+.msp .acts button{flex:1;height:28px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--accent2);font-size:11.5px;font-weight:500}
+.msp .acts button:hover{background:var(--accent-soft);border-color:rgba(59,155,232,.5)}
+.msp input[type=search]{width:100%;height:32px;margin-bottom:6px;padding:0 10px;border:1px solid var(--line2);border-radius:9px;background:var(--surface2);color:var(--ink);font:inherit;font-size:12px}
+.msp input[type=search]:focus{outline:0;border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding:11px 14px 13px;border-top:1px solid var(--line);background:rgba(255,255,255,.015);border-radius:0 0 16px 16px}
+.chips:empty{display:none}
+.chip-f{display:inline-flex;align-items:center;gap:7px;background:var(--accent-soft);color:var(--accent2);border:1px solid rgba(59,155,232,.3);border-radius:999px;padding:3px 5px 3px 11px;font-size:11.5px;font-weight:500;transition:border-color .15s}
+.chip-f:hover{border-color:rgba(59,155,232,.65)}
+.chip-f button{width:18px;height:18px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:inherit;font-size:12px;line-height:1;padding:0}
+.chip-f button:hover{background:var(--accent);color:#fff}
+@media (max-width:1280px){.fbody{grid-template-columns:repeat(2,minmax(0,1fr))}.fgroup:nth-child(3){grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.fgroup:nth-child(3) .frow{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:980px){.fbar{flex-wrap:wrap}.fttl{display:none}.search{flex:1 1 100%;max-width:none;order:1}.fbar-r{order:2;margin-left:0;width:100%;justify-content:space-between}.fgroup:nth-child(3) .frow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+@media (max-width:700px){.fbody{grid-template-columns:minmax(0,1fr)}.fgroup+.fgroup{border-left:0;border-top:1px solid var(--line)}.fgroup:nth-child(3){border-top:1px solid var(--line)}.fgroup{padding:14px 14px 16px}}
+@media (max-width:460px){.frow,.fgroup:nth-child(3) .frow{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1100px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 14px}#tabs{flex-direction:row;flex-wrap:wrap}.side-foot{display:none}.g3,.g2{grid-template-columns:minmax(0,1fr)}.main{padding:16px}.search{min-width:0;flex:1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -135,9 +161,8 @@ td.hm{text-align:right;font-weight:500}
 </aside>
 <div class="main">
   <header class="top"><div><h1 id="title">Weekly overview</h1><p id="sub"></p></div>
-    <div class="top-r"><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="f_q" placeholder="Search customer, address, order, P/N..."></label><button class="btn" id="reset" type="button">Reset filters</button></div></header>
+</header>
   <section class="card filters" id="filters"></section>
-  <div class="chips" id="chips"></div>
   <section class="kpis" id="kpis"></section>
   <section id="view"></section>
   <p class="note">Trucks are ESTIMATES. Each delivery stop (customer + address + pickup day + warehouse + DG + forwarder) leaves on its own truck(s): pallets / capacity, rounded up. Snapshot generated from the planning workbook - re-generate after the source data changes.</p>
@@ -166,17 +191,20 @@ const MK=['week','whs','country','customer','fwd','cargo','risk','issue'];
 const F={week:[],whs:[],country:[],customer:[],fwd:[],cargo:[],risk:[],issue:[],from:'',to:'',q:'',vmin:'',vmax:''};
 const defs=[['week','PU week',uniq(L,'week').map(w=>[w,fmtW(w)])],['whs','Sending warehouse',uniq(L,'whs')],['country','Destination',uniq(L,'country')],['customer','Customer',uniq(L,'customer')],['fwd','Forwarder',['DBS','MNT','Export']],['cargo','Cargo type',['DG','Non-DG']],['risk','Risk',['Red','Orange','Green']],['issue','Issue',ISSUES]];
 const fld=k=>{const d=defs.find(q=>q[0]===k);return `<label class="ff">${d[1]}<div class="ms" id="ms_${k}"></div></label>`};
-$('#filters').innerHTML=`<div class="fhead"><div class="ftitle"><span class="fico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></span><div>Filters <small>Pick several values in each list</small></div><span class="fcount" id="fcount">No filters</span></div><button type="button" class="tg" id="ftoggle">Hide filters <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div><div class="fbody" id="fbody">
- <div class="fgroup"><div class="fgt"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Shipment</div><div class="frow">${fld('week')}${fld('whs')}${fld('country')}${fld('customer')}</div></div>
- <div class="fgroup"><div class="fgt"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>Cargo and risk</div><div class="frow">${fld('fwd')}${fld('cargo')}${fld('risk')}${fld('issue')}</div></div>
- <div class="fgroup"><div class="fgt"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Dates and value</div><div class="frow"><label class="ff">Pickup from<input type="date" id="f_from"></label><label class="ff">Pickup to<input type="date" id="f_to"></label><label class="ff">Value from (USD)<span class="pfx"><input type="number" id="f_vmin" min="0" step="1000" placeholder="e.g. 100,000"></span></label><label class="ff">Value to (USD)<span class="pfx"><input type="number" id="f_vmax" min="0" step="1000" placeholder="e.g. 500,000"></span></label></div></div></div>`;
+$('#filters').innerHTML=`<div class="fbar"><div class="fttl"><span class="fico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></span>Filters</div><label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="f_q" placeholder="Search customer, address, order, P/N..."></label><div class="fbar-r"><span class="fcount" id="fcount">No filters</span><button type="button" class="rst" id="reset"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reset filters</button><button type="button" class="tg" id="ftoggle">Hide filters <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></div></div>
+<div class="fbody" id="fbody">
+ <div class="fgroup g1"><div class="fgt"><i></i>Shipment</div><div class="frow">${fld('week')}${fld('whs')}${fld('country')}${fld('customer')}</div></div>
+ <div class="fgroup g2"><div class="fgt"><i></i>Cargo and risk</div><div class="frow">${fld('fwd')}${fld('cargo')}${fld('risk')}${fld('issue')}</div></div>
+ <div class="fgroup g3"><div class="fgt"><i></i>Dates and value</div><div class="frow"><label class="ff">Pickup from<input type="date" id="f_from"></label><label class="ff">Pickup to<input type="date" id="f_to"></label><label class="ff">Value from<span class="pfx"><input type="number" id="f_vmin" min="0" step="1000" placeholder="100,000"></span></label><label class="ff">Value to<span class="pfx"><input type="number" id="f_vmax" min="0" step="1000" placeholder="500,000"></span></label></div></div></div>
+<div class="chips" id="chips"></div>`;
 $('#ftoggle').onclick=()=>{const f=$('#filters');const c=f.classList.toggle('collapsed');$('#ftoggle').firstChild.textContent=c?'Show filters ':'Hide filters ';try{localStorage.setItem('tp-filters',c?'0':'1')}catch(e){}};
 try{if(localStorage.getItem('tp-filters')==='0'){$('#filters').classList.add('collapsed');$('#ftoggle').firstChild.textContent='Show filters '}}catch(e){}
 function msLabel(k,opts){const n=F[k].length;if(!n)return'All';if(n===1){const o=opts.find(x=>(Array.isArray(x)?x[0]:x)===F[k][0]);return Array.isArray(o)?o[1]:o}return n+' selected'}
 defs.forEach(([k,l,opts])=>{
   const box=$('#ms_'+k);const val=x=>Array.isArray(x)?x[0]:x,lab=x=>Array.isArray(x)?x[1]:x;
-  box.innerHTML=`<button type="button" class="msb"><span class="t">All</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="msp">${opts.length>8?'<input type="search" placeholder="Search...">':''}<div class="acts"><button type="button" data-a="all">Select all</button><button type="button" data-a="none">Clear</button></div>${opts.map(o=>`<label data-t="${esc(String(lab(o)).toLowerCase())}"><input type="checkbox" value="${esc(val(o))}"> ${esc(lab(o))}</label>`).join('')}</div>`;
+  box.innerHTML=`<button type="button" class="msb"><span class="t">All</span><span class="clr" title="Clear this filter">×</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="msp">${opts.length>8?'<input type="search" placeholder="Search...">':''}<div class="acts"><button type="button" data-a="all">Select all</button><button type="button" data-a="none">Clear</button></div>${opts.map(o=>`<label data-t="${esc(String(lab(o)).toLowerCase())}"><input type="checkbox" value="${esc(val(o))}"> ${esc(lab(o))}</label>`).join('')}</div>`;
   const btn=box.querySelector('.msb'),panel=box.querySelector('.msp');
+  box.querySelector('.clr').onclick=e=>{e.stopPropagation();box._set([]);render()};
   const sync=()=>{F[k]=[...panel.querySelectorAll('input[type=checkbox]:checked')].map(c=>c.value);btn.querySelector('.t').textContent=msLabel(k,opts);btn.classList.toggle('on',F[k].length>0);render()};
   btn.onclick=e=>{e.stopPropagation();const o=box.classList.contains('open');document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open'));if(!o)box.classList.add('open')};
   panel.onclick=e=>e.stopPropagation();
