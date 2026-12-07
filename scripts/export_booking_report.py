@@ -68,6 +68,8 @@ wk.insert(1,'Week end',wk.pop('Week end')); wk.insert(2,'Week #',wk['Week start'
 tot=wk.drop(columns=['Week start','Week end','Week #']).sum(); 
 peak=wk.loc[wk['TOTAL TRUCKS'].idxmax()]
 rep=pd.Timestamp(REPORT)
+_rw=wb['SE_REP']; _rh=[c.value for c in _rw[1]]; _ti=_rh.index('Type')
+SHIPPED=sum(1 for r in _rw.iter_rows(min_row=2,values_only=True) if r[_ti]=='Shipped')
 nxt=plan[(pd.to_datetime(plan['Pickup date (doc close)'])>=rep)&(pd.to_datetime(plan['Pickup date (doc close)'])<=rep+pd.Timedelta(days=7))]
 nlines=len(trk); norders=trk['Order #'].nunique()
 sync_stops=(plan['Issue'].str.contains('TT not synced')).sum(); sync_lines=trk['Issue'].str.contains('TT not synced').sum()
@@ -101,8 +103,8 @@ rows=[('SECTION','What this report is'),
 ('TT not synced',f'{sync_stops} stops ({sync_lines} lines): delivery would arrive while the customer warehouse is closed. Needs a decision with the customer or a change of the document close date.'),
 ('Wrong forwarder',f'{wrong} lines already assigned to a forwarder that conflicts with the rule - correct in the system.'),
 ('Missing data',f'{miss_pal} line without pallets, {noval} lines without value, {noclose} lines for customers with no closure dates. These are listed in Exceptions and were not estimated.'),
-('Not included','UPS courier lines (not part of the truck plan). Sea / air shipments are listed but need no truck.'),
-('Assumptions','DG = CSS Battery products (Product Sub-Group "OEM CSS BATTERY"); other batteries are ordinary cargo. Transit times are working days. Pallets come from the Backlog file; 17 lines without a Backlog match use quantity / units per pallet from SE REP. Holidays 25-26 Dec and 1 Jan.')]
+('Not included',f'{SHIPPED} lines with Type "Shipped" in SE REP (a shipment already exists) are not planned, and UPS courier lines are not part of the truck plan. Sea / air shipments are marked Export and need no truck.'),
+('Assumptions','DG = CSS Battery products (Product Sub-Group "OEM CSS BATTERY"); other batteries are ordinary cargo. Transit times are working days. Pallets come from the previous Backlog file; lines without a Backlog match use quantity / units per pallet from SE REP. TT for lines without a Backlog line comes from the same warehouse + zip route in the Backlog (TT Routes tab of the workbook); lines with neither are flagged. Holidays 25-26 Dec and 1 Jan.')]
 r=4
 for k,v in rows:
     if k=='SECTION':
