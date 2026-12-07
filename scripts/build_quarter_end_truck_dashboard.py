@@ -103,7 +103,7 @@ params=[
  (12,'Long TT: TT as % of remaining delivery window',0.5,'ASSUMPTION: flag when TT uses at least this share of the days left before the customer closes.','p','LongTTPct'),
  (13,'Tight buffer before customer WH closure (days)',2,'ASSUMPTION: arrival within this many days of closure = tight.','n','TightBuf'),
  (14,'MNT dedicated truck per customer + delivery address? (Yes / No)','Yes','CONFIRMED BY USER: MNT runs direct trucks per customer and per delivery address. DBS trucks stay pooled per country / day / DG.','t','MNTperCust'),
- (15,'CSS Battery to OTHER countries also to MNT? (Yes / No)','Yes','CONFIRMED BY USER: all CSS Batteries go with MNT, whatever the country. Any other battery (Family Type Battery) goes with MNT when the destination is in the battery-country list below.','t','BattOtherMNT'),
+ (15,'Batteries to ALL countries to MNT? (Yes / No)','Yes','CONFIRMED BY USER: every battery (CSS Battery and the other batteries) goes with MNT in every country. Set to No to limit batteries to the country list below.','t','BattOtherMNT'),
  (17,'Truck count mode (Partial / Whole)','Whole','CONFIRMED BY USER: orders that cannot be consolidated each leave on their own truck. Whole = ROUNDUP to a full truck per load. Partial = pallets / capacity (utilisation view only).','t','TruckMode'),
  (18,'DBS direct truck per customer + delivery address? (Yes / No)','Yes','CONFIRMED BY USER: if orders cannot be consolidated, every row (customer + address + pickup day + warehouse + DG + forwarder) gets its own truck(s). Set No to pool DBS loads per warehouse + country + day + DG.','t','DBSperCust'),
  (16,'First week shown in forecast (a Monday)',dt.datetime(2026,11,16),'Forecast shows 12 weeks from this Monday.','d','FcstStart'),
@@ -135,7 +135,7 @@ for col,n in (('A',6),('C',4),('E',5),('G',10)):
         c=S[f'{col}{21+i}']; c.fill=INPUT_FILL; c.font=INPUT_FONT; c.border=BOX
 name('MNTBatt',f"{SN}$A$21:$A$26"); name('MNTAll',f"{SN}$C$21:$C$24")
 name('DGFam',f"{SN}$E$21:$E$25"); name('Holidays',f"{SN}$G$21:$G$30")
-S['A32']='Rule applied: MNT = all UK shipments + all CSS Battery shipments (B15 = Yes) + any other battery shipped to a country in the first list (NL, DE, PL, UK). DBS = everything else.'; S['A32'].font=f(9,c=GRAY)
+S['A32']='Rule applied: Export = any sea / air shipment (forwarder to be decided). MNT = all UK shipments + every battery (Family Type Battery, CSS or other; all countries when B15 = Yes). DBS = everything else, including CSS-OD accessories (inverters, cable kits).'
 S['A33']='DG assumption: the source files have no DG flag, so only CSS Battery products (Product Sub-Group contains "CSS BATTERY", i.e. OEM CSS BATTERY 107 / 197 kWh) are DG (9 pallets per truck, MNT). Home Battery 48V, RSS / Nexis and SE Battery are ordinary cargo; edit the list to change this.'; S['A33'].font=f(9,c=GRAY)
 
 sect(S,35,'3. Destination countries and dedicated-truck TT (MNT)',9)
@@ -178,7 +178,7 @@ sect(S,114,'5. Notes and interpretations to confirm',9)
 notes=[
  'Source model: SE REP (REP_364) is the master list - one row per order line. Pallets come from Backlog_NL column BZ "# of Pallets per line - roundup", joined on SE Order# + Line#. Lines not found there take pallets = ROUNDUP(quantity / units per pallet) from SE REP itself (same logic as BZ; column BN shows the source). Lines with neither remain without pallets and are flagged red.',
  'Pallets are the sum of per-line round-ups (as instructed). Because every line is rounded up on its own, pallet and truck totals can be higher than the physical count.',
- 'Forwarder rule (confirmed): all UK -> MNT, all CSS Battery -> MNT in every country, other batteries -> MNT when shipped to NL, DE, PL or UK, everything else -> DBS. MNT trucks are direct, one per customer + delivery address; DBS trucks are pooled per country / day / DG.',
+ 'Forwarder rule (confirmed): sea / air -> Export (to be decided); all UK -> MNT; every battery (CSS and other) -> MNT in every country; everything else -> DBS, CSS-OD accessories included. MNT trucks are direct, one per customer + delivery address; DBS trucks are pooled per country / day / DG.',
  'Planning date: Scheduled Ship Date (col F of SE REP) is the shipping-document close date. Its 00:59:59 time stamps are end-of-previous-day (they match the Backlog "Date" column), so the workbook uses date minus 1 hour. Weekend / holiday dates move back to the previous working day.',
  'Pickup cannot be brought forward: pickup date = document close date. When pickup + TT lands inside a customer warehouse closure, the line is flagged RED ("TT not synced") and the workbook shows the latest pickup that would still meet the closure, so the team can ask for the document close date to be changed.',
  'Customer closures come from "Close WH - Christmas 2026" (sheet Summary 2026). Customers can have several windows; the workbook checks every window, so a customer that reopens between two closures is handled. "Final WH close in Q" = start of the latest window that begins on/before quarter end.',
@@ -269,9 +269,9 @@ add('G','Pallets',8,'0','=IF([AF]=0,"",IF([AI]>0,INDEX(BL_Pal,[AI]),IFERROR(ROUN
 add('H','Shipment value (USD)',14,'#,##0','=IF([AF]=0,"",IF(ISNUMBER('+R('Total Amount after Discount in USD')+'),'+R('Total Amount after Discount in USD')+',""))')
 add('I','Doc close date',12,'mm-dd-yy','=IF([AF]=0,"",IF(ISNUMBER('+R('Scheduled Ship Date')+'),WORKDAY(INT('+R('Scheduled Ship Date')+'-1/24)+1,-1,Holidays),""))')
 add('J','DG / Non-DG',9,None,'=IF([AF]=0,"",IF(SUMPRODUCT((DGFam<>"")*ISNUMBER(SEARCH(DGFam,[BS])))>0,"DG","Non-DG"))')
-add('K','Assigned forwarder (rule)',11,None,'=IF([AF]=0,"",IF(AND([D]<>"",COUNTIF(MNTAll,[D])>0),"MNT",IF([J]="DG",IF(OR(AND([D]<>"",COUNTIF(MNTBatt,[D])>0),BattOtherMNT="Yes"),"MNT","DBS"),IF(AND([E]="Battery",[D]<>"",COUNTIF(MNTBatt,[D])>0),"MNT","DBS"))))')
+add('K','Assigned forwarder (rule)',11,None,'=IF([AF]=0,"",IF([F]<>"LAND","Export",IF(OR(AND([D]<>"",COUNTIF(MNTAll,[D])>0),AND(OR([E]="Battery",[J]="DG"),OR(BattOtherMNT="Yes",AND([D]<>"",COUNTIF(MNTBatt,[D])>0)))),"MNT","DBS")))')
 add('L','Current forwarder (in system)',12,None,'=IF([AF]=0,"",IF(AND('+R('FWD Name')+'<>"DEFAULT",'+R('FWD Name')+'<>""),SUBSTITUTE(UPPER('+R('FWD Name')+'),"DBSCHENKER","DBS"),IF([AI]>0,IF(AND(INDEX(BL_Fwd,[AI])<>"DEFAULT",INDEX(BL_Fwd,[AI])<>""),SUBSTITUTE(UPPER(INDEX(BL_Fwd,[AI])&""),"DBSCHENKER","DBS"),"Unassigned"),"Unassigned")))')
-add('M','Forwarder check',17,None,'=IF([AF]=0,"",IF([L]="Unassigned","Not yet assigned",IF([L]=[K],"OK",IF(OR([L]="DBS",[L]="MNT"),"WRONG FORWARDER","Non-standard forwarder"))))')
+add('M','Forwarder check',17,None,'=IF([AF]=0,"",IF([K]="Export","Export - to be assigned",IF([L]="Unassigned","Not yet assigned",IF([L]=[K],"OK",IF(OR([L]="DBS",[L]="MNT"),"WRONG FORWARDER","Non-standard forwarder")))))')
 add('N','TT (days)',7,'0','=IF([AF]=0,"",IF([K]="MNT",IFERROR(1/(1/INDEX(TTDays,MATCH([D],TTCountry,0))),""),IF([AI]=0,"",IFERROR(1/(1/VALUE(INDEX(BL_TT,[AI]))),""))))')
 add('O','TT basis',16,None,'=IF([AF]=0,"",IF([K]="MNT","MNT dedicated TT","DBS transit days"))')
 add('P','Final WH close in Q',12,'mm-dd-yy','=IF(OR([AF]=0,[AK]=0),"",IFERROR(1/(1/SUMPRODUCT(MAX(INDEX(WH_Start,[AJ],0)*(INDEX(WH_Start,[AJ],0)<=QEnd)))),""))')
@@ -649,7 +649,7 @@ for i in range(20):
     C[f'J{r}']=cf(f'SUMIFS({TR("Z")},{TR("D")},$A{r},{TR("K")},"MNT")')
     C[f'K{r}']=cf(f'SUMIFS({TR("Z")},{TR("D")},$A{r},{TR("J")},"DG")')
     C[f'L{r}']=cf(f'SUMIFS({TR("Z")},{TR("D")},$A{r},{TR("J")},"Non-DG")')
-    C[f'M{r}']=cf(f'IF(AND(COUNTIFS({TR("D")},$A{r},{TR("K")},"DBS")>0,COUNTIFS({TR("D")},$A{r},{TR("K")},"MNT")>0),"DBS + MNT (DG battery)",IF(COUNTIFS({TR("D")},$A{r},{TR("K")},"MNT")>0,"MNT",IF(COUNTIFS({TR("D")},$A{r},{TR("K")},"DBS")>0,"DBS","-")))')
+    C[f'M{r}']=cf(f'IF(AND(COUNTIFS({TR("D")},$A{r},{TR("K")},"DBS")>0,COUNTIFS({TR("D")},$A{r},{TR("K")},"MNT")>0),"DBS + MNT (DG battery)",IF(COUNTIFS({TR("D")},$A{r},{TR("K")},"MNT")>0,"MNT",IF(COUNTIFS({TR("D")},$A{r},{TR("K")},"DBS")>0,"DBS",IF(COUNTIFS({TR("D")},$A{r},{TR("K")},"Export")>0,"Export","-"))))')
     C[f'N{r}']=cf(f'COUNTIFS({TR("D")},$A{r},{TR("AW")},1)')
 r=25; C[f'A{r}']='TOTAL'
 for col in 'BCDFGHIJKLN': C[f'{col}{r}']=f'=SUM({col}5:{col}24)'
@@ -679,9 +679,9 @@ heads=['Forwarder','Shipments (lines)','Pallets','Shipment value (USD)','Est. tr
 for i,t in enumerate(heads):
     c=F.cell(row=4,column=1+i,value=t); c.font=f(9,True,WHITE); c.fill=fill(BLUE); c.alignment=Alignment(wrap_text=True,horizontal='center',vertical='center')
 F.row_dimensions[4].height=30
-for i,fw in enumerate(['DBS','MNT']):
+for i,(lab,fw) in enumerate([('DBS','DBS'),('MNT','MNT'),('Export (sea / air)','Export')]):
     r=5+i
-    F[f'A{r}']=fw
+    F[f'A{r}']=lab
     F[f'B{r}']=f'=COUNTIFS({TR("K")},"{fw}",{TR("AF")},1)'
     F[f'C{r}']=f'=SUMIFS({TR("G")},{TR("K")},"{fw}")'
     F[f'D{r}']=f'=SUMIFS({TR("H")},{TR("K")},"{fw}")'
@@ -690,21 +690,21 @@ for i,fw in enumerate(['DBS','MNT']):
     F[f'G{r}']=f'=SUMIFS({TR("Z")},{TR("K")},"{fw}",{TR("J")},"Non-DG")'
     F[f'H{r}']=f'=SUMIFS({TR("G")},{TR("K")},"{fw}",{TR("J")},"DG")'
     F[f'I{r}']=f'=SUMIFS({TR("G")},{TR("K")},"{fw}",{TR("J")},"Non-DG")'
-    F[f'J{r}']=f'=IFERROR(C{r}/C$7,0)'
-F['A7']='TOTAL'
-for col in 'BCDEFGHI': F[f'{col}7']=f'=SUM({col}5:{col}6)'
-F['J7']='=SUM(J5:J6)'
-for r in range(5,8):
+    F[f'J{r}']=f'=IFERROR(C{r}/C$8,0)'
+F['A8']='TOTAL'
+for col in 'BCDEFGHI': F[f'{col}8']=f'=SUM({col}5:{col}7)'
+F['J8']='=SUM(J5:J7)'
+for r in range(5,9):
     for c in range(1,11):
-        cell=F.cell(row=r,column=c); cell.font=f(10,b=(r==7)); cell.border=BOX
+        cell=F.cell(row=r,column=c); cell.font=f(10,b=(r==8)); cell.border=BOX
         if 2<=c<=9: cell.number_format='#,##0'
         if c==4: cell.number_format='$#,##0'
         if c==10: cell.number_format='0%'
-        if r==7: cell.fill=fill(LIGHT)
+        if r==8: cell.fill=fill(LIGHT)
 F['A9']='Rule compliance (status of the forwarder already in the system vs the rule)'; F['A9'].font=f(12,True,BLUE)
 for i,t in enumerate(['Check result','Lines','Pallets','Meaning']):
     c=F.cell(row=10,column=1+i,value=t); c.font=f(9,True,WHITE); c.fill=fill(BLUE)
-chk=[('OK','Current forwarder equals the rule'),('WRONG FORWARDER','Current forwarder is DBS/MNT but breaks the rule - re-assign'),('Non-standard forwarder','Forwarder is neither DBS nor MNT (e.g. UPS) - review'),('Not yet assigned','System shows DEFAULT - use the rule result as the recommendation')]
+chk=[('OK','Current forwarder equals the rule'),('WRONG FORWARDER','Current forwarder is DBS/MNT but breaks the rule - re-assign'),('Non-standard forwarder','Forwarder is neither DBS nor MNT (e.g. UPS) - review'),('Not yet assigned','System shows DEFAULT - use the rule result as the recommendation'),('Export - to be assigned','Sea / air shipment - forwarder to be decided')]
 for i,(k,m) in enumerate(chk):
     r=11+i; F[f'A{r}']=k; F[f'B{r}']=f'=COUNTIFS({TR("M")},A{r})'; F[f'C{r}']=f'=SUMIFS({TR("G")},{TR("M")},A{r})'; F[f'D{r}']=m
     for c in range(1,5): F.cell(row=r,column=c).font=f(10); F.cell(row=r,column=c).border=BOX
